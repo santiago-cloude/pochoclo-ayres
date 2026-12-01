@@ -171,6 +171,9 @@ tr.total td{font-weight:500;border-top:1px solid var(--text-3)}
   <h2>Resumen de la pauta geolocalizada <span class="demo-tag">DEMO</span></h2>
   <p class="hint" id="pautaHint"></p>
   <div class="kpis" id="pautaKpis"></div>
+  <h2>Personas alcanzadas por local <span class="demo-tag">DEMO</span></h2>
+  <p class="hint">Cuántas personas distintas vieron el anuncio dentro del radio de cada local en el período, y cuántas veces lo vio cada una en promedio.</p>
+  <div class="card"><div class="chart" id="pautaReach"></div></div>
   <h2>Locales con pauta vs. locales sin pauta</h2>
   <p class="hint">Tráfico de cada semana contra la misma semana de 2025. Si la campaña funciona, la línea de los locales con pauta tiene que quedar por encima de la de los locales sin pauta mientras la campaña está activa. Abajo, la inversión de cada semana en el mismo eje de tiempo.</p>
   <div class="card">
@@ -455,7 +458,9 @@ function renderDow(){
 // ---------- PAUTA (DEMO) ----------
 // Misma forma que va a devolver el Apps Script de Meta: una fila por día y por campaña geolocalizada.
 const PAUTA_DEMO = true;
-const PAUTA_LOCALES = {"Las Palmas":{camp:"AYRES | ALCANCE GEO | Las Palmas",inv:26000},"Caballito":{camp:"AYRES | ALCANCE GEO | Caballito",inv:21000},"Loyola":{camp:"AYRES | ALCANCE GEO | Loyola",inv:18000}};
+const PAUTA_LOCALES = {"Las Palmas":{camp:"AYRES | ALCANCE GEO | Las Palmas",inv:26000,radio:2},"Caballito":{camp:"AYRES | ALCANCE GEO | Caballito",inv:21000,radio:1.5},"Loyola":{camp:"AYRES | ALCANCE GEO | Loyola",inv:18000,radio:2}};
+// El alcance no se suma día a día (una persona puede verlo varios días). Con datos reales se pide a la API el alcance de la campaña para todo el período.
+const reachOf=(rows)=>Math.round(rows.reduce((s,r)=>s+r.alc,0)*0.35);
 const CONTROL = ["Recoleta","Unicenter"];
 const PAUTA = (()=>{ // datos ficticios: campaña activa del 2/11 al 29/11
   const out=[]; let seed=7; const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};
@@ -476,15 +481,27 @@ function renderPauta(){
   const actDays=days.filter(d=>d.f>=pDays[0]&&d.f<=pDays[pDays.length-1]);
   const inv=P.reduce((a,r)=>a+r.inv,0), imp=P.reduce((a,r)=>a+r.imp,0);
   // alcance acumulado aproximado: máximo diario * factor (en real viene de la API sin duplicar)
-  const alc=Math.round(locs.reduce((a,l)=>a+P.filter(r=>r.local===l).reduce((s,r)=>s+r.alc,0)*0.35,0));
+  const alc=locs.reduce((a,l)=>a+reachOf(P.filter(r=>r.local===l)),0);
   const aP=agg(actDays,locs), aC=agg(actDays,CONTROL);
   const exp=aP.T25*(1+aC.dT); const inc=aP.T26-exp;
   const fmt$=n=>"$ "+fmtN(n);
   $("pautaKpis").innerHTML=`
-   <div class="kpi"><div class="k">Inversión <span class="demo-tag">DEMO</span></div><div class="v">${fmt$(inv)}</div><div class="c">${pDays.length} días · ${locs.length} campañas</div></div>
-   <div class="kpi"><div class="k">Alcance · Impresiones <span class="demo-tag">DEMO</span></div><div class="v">${fmtN(alc)}</div><div class="c">${fmtN(imp)} impresiones · frecuencia ${(imp/alc).toLocaleString("es-AR",{maximumFractionDigits:1})}</div></div>
+   <div class="kpi"><div class="k">Personas alcanzadas <span class="demo-tag">DEMO</span></div><div class="v">${fmtN(alc)}</div><div class="c">personas distintas dentro de los radios · ${fmt$(inv/alc*1000)} cada 1.000</div></div>
+   <div class="kpi"><div class="k">Inversión <span class="demo-tag">DEMO</span></div><div class="v">${fmt$(inv)}</div><div class="c">${pDays.length} días · ${locs.length} campañas · ${fmtN(imp)} impresiones · frecuencia ${(imp/alc).toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})}</div></div>
    <div class="kpi"><div class="k">Tráfico con pauta vs. sin pauta</div><div class="v" style="font-size:26px;margin-top:12px">${fmtD(aP.dT)} <span style="color:var(--text-3);font-size:16px">vs</span> ${fmtD(aC.dT)}</div><div class="c">variación vs. 2025, mismos días</div></div>
    <div class="kpi"><div class="k">Visitas incrementales</div><div class="v">${inc>0?"+"+fmtN(inc):fmtN(inc)}</div><div class="c">${inc>0?"Costo por visita incremental: "+fmt$(inv/inc):"Sin efecto medible todavía"}</div></div>`;
+  // alcance por local
+  { const R=locs.map(l=>{const pr=P.filter(r=>r.local===l);const a=reachOf(pr),im=pr.reduce((s,r)=>s+r.imp,0),iv=pr.reduce((s,r)=>s+r.inv,0);return {l,a,im,iv,f:im/a,rad:PAUTA_LOCALES[l].radio};});
+    const W=1000,rowH=54,ml=140,mr=330,H=R.length*rowH+10; const mx=Math.max(...R.map(r=>r.a))*1.05;
+    const b=$("pautaReach"); b.innerHTML=""; const svg=el("svg",{viewBox:`0 0 ${W} ${H}`},b);
+    R.forEach((r,i)=>{const y=i*rowH+10; const w=Math.max(2,(W-ml-mr)*r.a/mx);
+      txt(svg,ml-14,y+20,r.l,"lbl","end"); txt(svg,ml-14,y+36,"radio "+String(r.rad).replace(".",",")+" km","lbl2","end");
+      el("path",{d:`M${ml} ${y+8} H${ml+w-4} Q${ml+w} ${y+8} ${ml+w} ${y+12} V${y+28} Q${ml+w} ${y+32} ${ml+w-4} ${y+32} H${ml} Z`,fill:css("--s1")},svg);
+      txt(svg,ml+w+10,y+25,fmtN(r.a)+" personas","lbl","start",{"font-weight":"500"});
+      txt(svg,W-mr+150,y+25,"frecuencia "+r.f.toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})+" · "+fmt$(r.iv/r.a*1000)+" c/1.000","lbl2","start");
+      const hit=el("rect",{x:0,y,width:W,height:rowH,fill:"transparent"},svg);
+      hit.onmousemove=e=>showTip(`<b>${r.l}</b> · radio ${String(r.rad).replace(".",",")} km<br>Personas alcanzadas: ${fmtN(r.a)}<br>Impresiones: ${fmtN(r.im)}<br>Frecuencia: ${r.f.toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})} veces por persona<br>Costo cada 1.000 personas: ${fmt$(r.iv/r.a*1000)}<br><span style="opacity:.7">Datos demo</span>`,e); hit.onmouseleave=hideTip;});
+  }
   // líneas semanales
   const wk=weeks(days).filter(w=>w.days.length>=4);
   const S=wk.map(w=>({lab:w.start,p:agg(w.days,locs).dT,c:agg(w.days,CONTROL).dT,inv:P.filter(r=>w.days.some(d=>d.f===r.f)).reduce((a,r)=>a+r.inv,0)}));
@@ -510,12 +527,12 @@ function renderPauta(){
     const hit=el("rect",{x:X(i)-cw/2,y:m2.t,width:cw,height:H2-m2.t-m2.b,fill:"transparent"},svg);
     hit.onmousemove=e=>showTip(`<b>Semana del ${dShort(s.lab)}</b><br>Inversión: ${fmt$(s.inv)} (demo)`,e); hit.onmouseleave=hideTip;});
   // tabla por local
-  let h=`<thead><tr><th>Local</th><th>Campaña</th><th>Inversión</th><th>Impresiones</th><th>Tráfico vs. 2025</th><th>Sin pauta vs. 2025</th><th>Visitas incrementales</th><th>Costo por visita incr.</th></tr></thead><tbody>`;
-  for(const l of locs){ const pr=P.filter(r=>r.local===l); const iv=pr.reduce((a,r)=>a+r.inv,0), im=pr.reduce((a,r)=>a+r.imp,0);
+  let h=`<thead><tr><th>Local</th><th>Inversión</th><th>Personas alcanzadas</th><th>Frecuencia</th><th>Impresiones</th><th>Tráfico vs. 2025</th><th>Sin pauta vs. 2025</th><th>Visitas incrementales</th><th>Costo por visita incr.</th></tr></thead><tbody>`;
+  for(const l of locs){ const pr=P.filter(r=>r.local===l); const iv=pr.reduce((a,r)=>a+r.inv,0), im=pr.reduce((a,r)=>a+r.imp,0), al=reachOf(pr);
     const a=agg(actDays,[l]); const ex=a.T25*(1+aC.dT); const ic=a.T26-ex;
     const st= ic>0 ? ["✓","var(--up)","Suma visitas"] : ["!","var(--down)","Sin efecto todavía"];
-    h+=`<tr><td>${l}</td><td style="color:var(--text-2);font-size:12px">${PAUTA_LOCALES[l].camp}</td><td>${fmt$(iv)}</td><td>${fmtN(im)}</td><td>${fmtD(a.dT)}</td><td>${fmtD(aC.dT)}</td><td>${ic>0?"+":""}${fmtN(ic)}</td><td>${ic>0?fmt$(iv/ic):"–"}</td></tr>`;}
-  h+=`<tr class="total"><td>Total</td><td></td><td>${fmt$(inv)}</td><td>${fmtN(imp)}</td><td>${fmtD(aP.dT)}</td><td>${fmtD(aC.dT)}</td><td>${inc>0?"+":""}${fmtN(inc)}</td><td>${inc>0?fmt$(inv/inc):"–"}</td></tr></tbody>`;
+    h+=`<tr><td>${l}<br><span style="color:var(--text-3);font-size:11px">${PAUTA_LOCALES[l].camp}</span></td><td>${fmt$(iv)}</td><td>${fmtN(al)}</td><td>${(im/al).toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})}</td><td>${fmtN(im)}</td><td>${fmtD(a.dT)}</td><td>${fmtD(aC.dT)}</td><td>${ic>0?"+":""}${fmtN(ic)}</td><td>${ic>0?fmt$(iv/ic):"–"}</td></tr>`;}
+  h+=`<tr class="total"><td>Total</td><td>${fmt$(inv)}</td><td>${fmtN(alc)}</td><td>${(imp/alc).toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})}</td><td>${fmtN(imp)}</td><td>${fmtD(aP.dT)}</td><td>${fmtD(aC.dT)}</td><td>${inc>0?"+":""}${fmtN(inc)}</td><td>${inc>0?fmt$(inv/inc):"–"}</td></tr></tbody>`;
   $("pautaTable").innerHTML=h;
 }
 
