@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AYRES · Tráfico y conversión por local</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#ffffff; --surface:#ffffff; --surface-2:#f6f6f5; --line:#e6e6e4; --grid:#ececea;
+  --text:#191919; --text-2:#666666; --text-3:#9a9a9a;
+  --y26:#191919; --y25:#b3b3b3;
+  --up:#0a7d24; --down:#c8332f; --flat:#8a8a8a;
+  --s1:#257de0; --s2:#f47230;
+  --seq0:#eef5fe; --seq1:#0e3d7e;
+  --divn:#2370cd; --divm:#efefef; --divp:#dc3c3d;
+  --tip-bg:#191919; --tip-text:#ffffff;
+  --chip:#f1f1ef; --chip-on:#191919; --chip-on-text:#ffffff;
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#121212; --surface:#191919; --surface-2:#202020; --line:#2c2c2c; --grid:#2a2a2a;
+  --text:#efefef; --text-2:#9c9c9c; --text-3:#6e6e6e;
+  --y26:#efefef; --y25:#5e5e5e;
+  --up:#3cc75a; --down:#f06565; --flat:#8a8a8a;
+  --s1:#338ced; --s2:#e76624;
+  --seq0:#1d2633; --seq1:#84b9f3;
+  --divn:#338ced; --divm:#383838; --divp:#eb6263;
+  --tip-bg:#efefef; --tip-text:#191919;
+  --chip:#262626; --chip-on:#efefef; --chip-on-text:#191919;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Jost",Futura,"Century Gothic","Helvetica Neue",Arial,sans-serif;font-weight:400;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1280px;margin:0 auto;padding:0 28px 60px}
+header{display:flex;align-items:center;justify-content:space-between;padding:26px 0 18px;border-bottom:1px solid var(--line);gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:22px}
+.logo{font-size:30px;letter-spacing:.42em;font-weight:400;margin-right:-.42em}
+.sub{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--text-2)}
+.hdr-right{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--text-2)}
+.theme-btn{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:20px;padding:6px 14px;font:inherit;font-size:12px;letter-spacing:.08em;cursor:pointer}
+nav.tabs{display:flex;gap:28px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav.tabs button{background:none;border:0;color:var(--text-2);font:inherit;font-size:12px;letter-spacing:.18em;text-transform:uppercase;padding:16px 0 14px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+nav.tabs button.on{color:var(--text);border-bottom-color:var(--text)}
+.filters{display:flex;flex-wrap:wrap;gap:18px;align-items:center;padding:18px 0 8px}
+.fgroup{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.flabel{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--text-3);margin-right:4px}
+.chip{border:0;background:var(--chip);color:var(--text);border-radius:16px;padding:6px 12px;font:inherit;font-size:12.5px;cursor:pointer}
+.chip.on{background:var(--chip-on);color:var(--chip-on-text)}
+select{font:inherit;font-size:12.5px;background:var(--chip);color:var(--text);border:0;border-radius:16px;padding:6px 10px}
+section.tab{display:none}
+section.tab.on{display:block}
+h2{font-weight:400;font-size:13px;letter-spacing:.2em;text-transform:uppercase;margin:30px 0 4px}
+.hint{color:var(--text-2);font-size:13px;margin:0 0 14px;max-width:820px;line-height:1.5}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:12px}
+.kpi{background:var(--surface-2);border-radius:10px;padding:18px 20px}
+.kpi .k{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-2)}
+.kpi .v{font-size:34px;font-weight:400;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.kpi .c{font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.delta{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.delta.up{color:var(--up)} .delta.down{color:var(--down)} .delta.flat{color:var(--flat)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th{font-weight:400;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child,th:last-child,td:last-child{text-align:left}
+td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tr.total td{font-weight:500;border-top:1px solid var(--text-3)}
+.diag{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:3px 10px;border-radius:12px;background:var(--surface-2)}
+.diag i{font-style:normal;font-size:11px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.alerts{list-style:none;padding:0;margin:0}
+.alerts li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}
+.alerts li:last-child{border-bottom:0}
+.alerts .ic{flex:0 0 22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}.wrap{padding:0 14px 40px}.logo{font-size:24px}}
+.chart{width:100%;position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--text-2);margin:2px 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.sw{width:18px;height:3px;border-radius:2px;display:inline-block}
+.swb{width:12px;height:12px;border-radius:3px;display:inline-block}
+#tip{position:fixed;pointer-events:none;background:var(--tip-bg);color:var(--tip-text);font-size:12.5px;line-height:1.5;padding:9px 12px;border-radius:8px;opacity:0;transition:opacity .08s;z-index:10;max-width:280px;font-variant-numeric:tabular-nums}
+#tip b{font-weight:500}
+.ax{font-size:11px;fill:var(--text-3);font-family:inherit}
+.lbl{font-size:12px;fill:var(--text);font-family:inherit}
+.lbl2{font-size:11px;fill:var(--text-2);font-family:inherit}
+.soon{border:1px dashed var(--text-3);border-radius:10px;padding:28px;margin-top:14px;color:var(--text-2);line-height:1.6;font-size:14px}
+.soon b{color:var(--text);font-weight:500}
+.foot{margin-top:40px;font-size:11.5px;color:var(--text-3);line-height:1.6;border-top:1px solid var(--line);padding-top:14px}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><div class="logo">AYRES</div><div class="sub">Tráfico y conversión · Locales</div></div>
+  <div class="hdr-right"><span id="updated"></span><button class="theme-btn" id="themeBtn">Modo oscuro</button></div>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-t="resumen" class="on">Resumen</button>
+  <button data-t="diag">Diagnóstico por local</button>
+  <button data-t="evol">Evolución</button>
+  <button data-t="dow">Día de semana</button>
+  <button data-t="pauta">Pauta vs. tráfico</button>
+</nav>
+<div class="filters">
+  <div class="fgroup"><span class="flabel">Período</span><div id="fPeriod" class="fgroup"></div></div>
+</div>
+
+<!-- RESUMEN -->
+<section class="tab on" id="t-resumen">
+  <div class="kpis" id="kpis"></div>
+  <h2>Semáforo por local</h2>
+  <p class="hint">Cada local contra el mismo período de 2025 (mismo día de la semana). El diagnóstico separa si el problema es que entra menos gente (pauta) o que se le vende peor a la que entra (local).</p>
+  <div class="card scroll"><table id="semaforo"></table></div>
+  <h2>Alertas</h2>
+  <p class="hint">Se calculan solas con las últimas 4 semanas del período elegido.</p>
+  <div class="card"><ul class="alerts" id="alerts"></ul></div>
+</section>
+
+<!-- DIAGNOSTICO -->
+<section class="tab" id="t-diag">
+  <h2>Tráfico vs. conversión</h2>
+  <p class="hint">Cada punto es un local. Hacia la derecha entra más gente que en 2025; hacia arriba convierte mejor. El cuadrante dice dónde poner el foco.</p>
+  <div class="card"><div class="chart" id="scatter"></div></div>
+  <h2>¿De dónde viene la variación de tickets?</h2>
+  <p class="hint">La variación de tickets vs. 2025 separada en dos partes: cuánto se explica porque cambió la cantidad de gente que entró, y cuánto porque cambió la conversión. Solo días con contador en los dos años.</p>
+  <div class="card">
+    <div class="legend"><span><i class="swb" style="background:var(--s1)"></i>Efecto tráfico</span><span><i class="swb" style="background:var(--s2)"></i>Efecto conversión</span><span><i class="sw" style="background:var(--text);height:2px"></i>Variación total de tickets</span></div>
+    <div class="chart" id="decomp"></div>
+  </div>
+</section>
+
+<!-- EVOLUCION -->
+<section class="tab" id="t-evol">
+  <div class="filters" style="padding-top:22px">
+    <div class="fgroup"><span class="flabel">Local</span><select id="fStore"></select></div>
+    <div class="fgroup"><span class="flabel">Métrica</span><div id="fMetric" class="fgroup"></div></div>
+    <div class="fgroup"><span class="flabel">Vista</span><div id="fGran" class="fgroup"></div></div>
+  </div>
+  <div class="card">
+    <div class="legend"><span><i class="sw" style="background:var(--y26)"></i>2026</span><span><i class="sw" style="background:var(--y25)"></i>2025 (fecha equivalente)</span></div>
+    <div class="chart" id="line"></div>
+  </div>
+  <h2>Variación semanal por local</h2>
+  <p class="hint">Tráfico de cada semana contra la misma semana de 2025. Rojo: entró menos gente. Azul: entró más. Solo semanas con al menos 4 días en el período.</p>
+  <div class="card scroll"><div class="chart" id="weekheat"></div></div>
+</section>
+
+<!-- DIA DE SEMANA -->
+<section class="tab" id="t-dow">
+  <h2>Conversión por día de la semana · 2026</h2>
+  <p class="hint">Qué día se le vende mejor a la gente que entra. Más intenso, más conversión. Vacío: el local no abre ese día.</p>
+  <div class="card scroll"><div class="chart" id="dowConv"></div></div>
+  <h2>Tráfico por día de la semana · vs. 2025</h2>
+  <p class="hint">Qué días se perdió o se ganó gente. Sirve para decidir en qué días pautar alrededor de cada local.</p>
+  <div class="card scroll"><div class="chart" id="dowTraf"></div></div>
+</section>
+
+<!-- PAUTA -->
+<section class="tab" id="t-pauta">
+  <h2>Pauta vs. tráfico</h2>
+  <div class="soon">
+    <b>Esta solapa se completa cuando arranquen las campañas de alcance geolocalizadas.</b><br>
+    La inversión de Meta se trae por API, campaña por local (radio alrededor de cada punto de venta), y se cruza día a día con el tráfico del contador:<br>
+    · Inversión, alcance e impresiones por local y por día.<br>
+    · Tráfico de los locales con campaña vs. los locales sin campaña (control), contra 2025.<br>
+    · Costo por visita incremental: inversión ÷ (tráfico 2026 − tráfico esperado).<br>
+    · Primer test: Black Friday.
+  </div>
+</section>
+
+<div class="foot" id="foot"></div>
+</div>
+<div id="tip"></div>
+
+<script>
+const DATA = [{"f":"2026-08-01","f25":"2025-08-02","s":{"Unicenter":[287,18,186,15],"Solar":[206,17,184,16],"Recoleta":[79,14,123,11],"Caballito":[264,32,215,28],"Cabildo":[196,21,203,35],"Loyola":[354,60,271,70],"Las Palmas":[179,22,134,13]}},{"f":"2026-08-02","f25":"2025-08-03","s":{"Unicenter":[239,12,140,20],"Solar":[138,11,146,3],"Recoleta":[94,7,95,3],"Caballito":[178,14,158,15],"Cabildo":[0,0,0,0],"Loyola":[151,22,209,32],"Las Palmas":[102,9,113,23]}},{"f":"2026-08-03","f25":"2025-08-04","s":{"Unicenter":[83,3,82,10],"Solar":[95,8,102,4],"Recoleta":[51,9,61,3],"Caballito":[293,16,80,9],"Cabildo":[110,12,81,10],"Loyola":[52,14,67,20],"Las Palmas":[54,6,42,4]}},{"f":"2026-08-04","f25":"2025-08-05","s":{"Unicenter":[134,7,93,15],"Solar":[85,9,87,5],"Recoleta":[50,2,61,7],"Caballito":[113,6,347,9],"Cabildo":[79,8,160,16],"Loyola":[69,12,47,12],"Las Palmas":[70,8,62,6]}},{"f":"2026-08-05","f25":"2025-08-06","s":{"Unicenter":[141,11,125,15],"Solar":[86,9,101,12],"Recoleta":[44,4,55,4],"Caballito":[120,8,236,20],"Cabildo":[108,13,141,10],"Loyola":[80,13,66,19],"Las Palmas":[74,3,56,12]}},{"f":"2026-08-06","f25":"2025-08-07","s":{"Unicenter":[150,13,125,14],"Solar":[104,12,105,11],"Recoleta":[56,12,59,9],"Caballito":[138,15,189,9],"Cabildo":[104,14,93,8],"Loyola":[72,14,64,17],"Las Palmas":[68,9,48,7]}},{"f":"2026-08-07","f25":"2025-08-08","s":{"Unicenter":[172,9,130,12],"Solar":[127,12,166,15],"Recoleta":[78,10,97,16],"Caballito":[198,23,143,23],"Cabildo":[142,15,165,23],"Loyola":[120,41,118,37],"Las Palmas":[86,16,101,11]}},{"f":"2026-08-08","f25":"2025-08-09","s":{"Unicenter":[264,27,277,25],"Solar":[196,14,220,19],"Recoleta":[95,13,90,15],"Caballito":[284,39,269,24],"Cabildo":[197,31,226,26],"Loyola":[226,55,327,54],"Las Palmas":[167,25,140,21]}},{"f":"2026-08-09","f25":"2025-08-10","s":{"Unicenter":[174,16,201,16],"Solar":[156,10,203,13],"Recoleta":[80,12,90,7],"Caballito":[172,18,128,11],"Cabildo":[0,0,0,0],"Loyola":[174,41,154,24],"Las Palmas":[130,11,107,15]}},{"f":"2026-08-10","f25":"2025-08-11","s":{"Unicenter":[67,11,75,6],"Solar":[90,11,104,10],"Recoleta":[40,5,62,11],"Caballito":[165,11,76,2],"Cabildo":[105,9,134,15],"Loyola":[71,28,76,25],"Las Palmas":[85,13,72,12]}},{"f":"2026-08-11","f25":"2025-08-12","s":{"Unicenter":[104,8,117,14],"Solar":[91,12,117,12],"Recoleta":[41,8,65,3],"Caballito":[144,16,129,14],"Cabildo":[114,14,161,22],"Loyola":[83,11,57,11],"Las Palmas":[59,5,63,11]}},{"f":"2026-08-12","f25":"2025-08-13","s":{"Unicenter":[117,6,181,13],"Solar":[110,9,110,11],"Recoleta":[50,9,58,13],"Caballito":[120,17,150,23],"Cabildo":[99,6,157,24],"Loyola":[63,11,65,24],"Las Palmas":[67,3,48,5]}},{"f":"2026-08-13","f25":"2025-08-14","s":{"Unicenter":[150,10,117,19],"Solar":[83,12,129,13],"Recoleta":[77,11,69,10],"Caballito":[151,15,151,20],"Cabildo":[98,11,151,11],"Loyola":[102,18,50,26],"Las Palmas":[111,11,70,10]}},{"f":"2026-08-14","f25":"2025-08-15","s":{"Unicenter":[355,27,231,21],"Solar":[184,17,107,7],"Recoleta":[83,6,99,11],"Caballito":[235,29,144,16],"Cabildo":[145,4,131,21],"Loyola":[215,45,105,39],"Las Palmas":[135,19,107,15]}},{"f":"2026-08-15","f25":"2025-08-16","s":{"Unicenter":[270,19,269,40],"Solar":[134,16,238,19],"Recoleta":[97,11,134,26],"Caballito":[240,31,232,31],"Cabildo":[138,20,249,37],"Loyola":[214,51,267,66],"Las Palmas":[192,27,190,21]}},{"f":"2026-08-16","f25":"2025-08-17","s":{"Unicenter":[205,11,237,24],"Solar":[113,9,161,10],"Recoleta":[94,13,120,16],"Caballito":[135,10,128,19],"Cabildo":[0,0,0,0],"Loyola":[139,18,133,26],"Las Palmas":[108,8,170,18]}},{"f":"2026-08-17","f25":"2025-08-18","s":{"Unicenter":[88,5,267,24],"Solar":[81,11,135,9],"Recoleta":[47,11,104,9],"Caballito":[113,9,136,18],"Cabildo":[83,6,90,10],"Loyola":[73,18,99,12],"Las Palmas":[55,3,90,10]}},{"f":"2026-08-18","f25":"2025-08-19","s":{"Unicenter":[93,6,123,7],"Solar":[85,15,89,3],"Recoleta":[34,3,76,14],"Caballito":[52,4,89,12],"Cabildo":[45,3,128,7],"Loyola":[15,2,43,17],"Las Palmas":[40,6,59,4]}},{"f":"2026-08-19","f25":"2025-08-20","s":{"Unicenter":[116,6,121,9],"Solar":[86,7,116,7],"Recoleta":[40,6,71,14],"Caballito":[110,11,114,11],"Cabildo":[104,5,140,17],"Loyola":[63,17,46,15],"Las Palmas":[76,7,74,12]}},{"f":"2026-08-20","f25":"2025-08-21","s":{"Unicenter":[129,4,169,17],"Solar":[160,4,102,9],"Recoleta":[55,11,94,12],"Caballito":[149,14,128,6],"Cabildo":[138,9,136,13],"Loyola":[83,13,42,20],"Las Palmas":[83,8,65,6]}},{"f":"2026-08-21","f25":"2025-08-22","s":{"Unicenter":[146,8,178,23],"Solar":[98,12,144,16],"Recoleta":[77,12,115,10],"Caballito":[160,19,156,18],"Cabildo":[117,15,221,31],"Loyola":[133,33,92,29],"Las Palmas":[111,15,111,16]}},{"f":"2026-08-22","f25":"2025-08-23","s":{"Unicenter":[246,13,301,29],"Solar":[159,15,149,10],"Recoleta":[132,14,133,15],"Caballito":[285,34,225,40],"Cabildo":[176,21,294,46],"Loyola":[330,63,221,83],"Las Palmas":[168,15,176,27]}},{"f":"2026-08-23","f25":"2025-08-24","s":{"Unicenter":[189,14,262,23],"Solar":[97,9,141,12],"Recoleta":[117,12,132,18],"Caballito":[274,11,167,25],"Cabildo":[0,0,0,0],"Loyola":[158,28,191,30],"Las Palmas":[125,13,95,7]}},{"f":"2026-08-24","f25":"2025-08-25","s":{"Unicenter":[90,8,100,14],"Solar":[75,6,100,9],"Recoleta":[63,4,77,7],"Caballito":[236,7,100,12],"Cabildo":[113,12,183,19],"Loyola":[100,15,74,14],"Las Palmas":[64,9,73,9]}},{"f":"2026-08-25","f25":"2025-08-26","s":{"Unicenter":[82,9,112,15],"Solar":[85,8,123,3],"Recoleta":[65,7,66,8],"Caballito":[119,12,99,10],"Cabildo":[133,13,168,12],"Loyola":[78,18,57,8],"Las Palmas":[95,7,88,7]}},{"f":"2026-08-26","f25":"2025-08-27","s":{"Unicenter":[85,3,118,8],"Solar":[82,7,113,12],"Recoleta":[47,4,72,7],"Caballito":[126,9,126,15],"Cabildo":[127,9,194,17],"Loyola":[72,13,69,13],"Las Palmas":[84,4,127,8]}},{"f":"2026-08-27","f25":"2025-08-28","s":{"Unicenter":[85,6,141,21],"Solar":[92,7,148,8],"Recoleta":[40,3,48,5],"Caballito":[127,4,126,11],"Cabildo":[64,6,168,18],"Loyola":[80,19,60,15],"Las Palmas":[110,6,82,5]}},{"f":"2026-08-28","f25":"2025-08-29","s":{"Unicenter":[165,9,152,12],"Solar":[108,11,84,4],"Recoleta":[49,9,71,5],"Caballito":[162,17,171,15],"Cabildo":[109,8,187,22],"Loyola":[129,32,138,33],"Las Palmas":[77,6,134,12]}},{"f":"2026-08-29","f25":"2025-08-30","s":{"Unicenter":[244,17,245,21],"Solar":[122,8,138,10],"Recoleta":[72,5,105,17],"Caballito":[242,16,257,26],"Cabildo":[145,13,213,28],"Loyola":[289,54,478,86],"Las Palmas":[122,9,170,21]}},{"f":"2026-08-30","f25":"2025-08-31","s":{"Unicenter":[172,14,211,10],"Solar":[95,3,91,3],"Recoleta":[38,6,109,9],"Caballito":[52,6,122,9],"Cabildo":[0,0,0,0],"Loyola":[27,4,155,34],"Las Palmas":[59,7,97,5]}},{"f":"2026-08-31","f25":"2025-09-01","s":{"Unicenter":[82,2,114,12],"Solar":[63,6,59,7],"Recoleta":[37,2,37,1],"Caballito":[101,8,113,6],"Cabildo":[80,6,134,13],"Loyola":[43,6,71,13],"Las Palmas":[42,3,59,6]}},{"f":"2026-09-01","f25":"2025-09-02","s":{"Unicenter":[75,9,115,11],"Solar":[63,6,104,8],"Recoleta":[44,1,74,7],"Caballito":[96,5,135,12],"Cabildo":[40,5,126,11],"Loyola":[36,11,61,14],"Las Palmas":[29,5,71,1]}},{"f":"2026-09-02","f25":"2025-09-03","s":{"Unicenter":[102,5,93,8],"Solar":[83,7,80,7],"Recoleta":[49,4,60,6],"Caballito":[107,8,134,18],"Cabildo":[106,8,140,15],"Loyola":[93,13,75,22],"Las Palmas":[79,6,71,7]}},{"f":"2026-09-03","f25":"2025-09-04","s":{"Unicenter":[100,4,71,7],"Solar":[78,4,81,5],"Recoleta":[48,8,61,3],"Caballito":[111,10,108,12],"Cabildo":[82,2,171,20],"Loyola":[86,14,75,17],"Las Palmas":[45,3,59,3]}},{"f":"2026-09-04","f25":"2025-09-05","s":{"Unicenter":[127,8,134,11],"Solar":[105,3,104,6],"Recoleta":[47,4,56,2],"Caballito":[128,12,150,13],"Cabildo":[86,5,179,18],"Loyola":[95,18,125,26],"Las Palmas":[78,5,67,4]}},{"f":"2026-09-05","f25":"2025-09-06","s":{"Unicenter":[167,11,190,21],"Solar":[133,10,126,10],"Recoleta":[83,8,68,4],"Caballito":[233,18,203,19],"Cabildo":[103,11,292,32],"Loyola":[288,45,209,54],"Las Palmas":[88,7,98,15]}},{"f":"2026-09-06","f25":"2025-09-07","s":{"Unicenter":[124,12,147,5],"Solar":[110,8,126,11],"Recoleta":[70,4,43,3],"Caballito":[116,9,1298,7],"Cabildo":[2,0,0,0],"Loyola":[139,19,128,34],"Las Palmas":[54,5,68,5]}},{"f":"2026-09-07","f25":"2025-09-08","s":{"Unicenter":[67,4,75,6],"Solar":[78,4,52,1],"Recoleta":[55,2,26,6],"Caballito":[70,6,106,14],"Cabildo":[60,3,169,8],"Loyola":[56,7,64,13],"Las Palmas":[56,7,44,2]}},{"f":"2026-09-08","f25":"2025-09-09","s":{"Unicenter":[98,2,85,4],"Solar":[86,0,63,3],"Recoleta":[48,4,39,4],"Caballito":[108,10,122,5],"Cabildo":[80,4,108,5],"Loyola":[75,13,63,10],"Las Palmas":[39,6,59,6]}},{"f":"2026-09-09","f25":"2025-09-10","s":{"Unicenter":[90,3,88,6],"Solar":[91,8,92,0],"Recoleta":[35,6,47,4],"Caballito":[129,9,78,10],"Cabildo":[149,5,95,9],"Loyola":[69,9,46,11],"Las Palmas":[55,5,71,7]}},{"f":"2026-09-10","f25":"2025-09-11","s":{"Unicenter":[94,7,103,13],"Solar":[78,1,84,3],"Recoleta":[41,6,31,5],"Caballito":[137,9,85,4],"Cabildo":[122,7,91,10],"Loyola":[134,12,72,12],"Las Palmas":[54,3,74,7]}},{"f":"2026-09-11","f25":"2025-09-12","s":{"Unicenter":[94,6,117,6],"Solar":[92,4,83,4],"Recoleta":[45,4,43,5],"Caballito":[105,6,132,11],"Cabildo":[97,8,95,7],"Loyola":[109,18,119,17],"Las Palmas":[75,4,58,4]}},{"f":"2026-09-12","f25":"2025-09-13","s":{"Unicenter":[175,13,215,18],"Solar":[108,9,153,12],"Recoleta":[51,5,60,12],"Caballito":[197,17,185,15],"Cabildo":[133,10,107,7],"Loyola":[273,28,135,27],"Las Palmas":[100,8,74,9]}},{"f":"2026-09-13","f25":"2025-09-14","s":{"Unicenter":[105,14,188,15],"Solar":[93,4,101,1],"Recoleta":[55,3,47,5],"Caballito":[131,8,121,7],"Cabildo":[0,0,0,0],"Loyola":[142,18,101,21],"Las Palmas":[67,5,58,7]}},{"f":"2026-09-14","f25":"2025-09-15","s":{"Unicenter":[77,10,48,2],"Solar":[49,2,59,1],"Recoleta":[29,1,35,2],"Caballito":[91,3,77,5],"Cabildo":[63,2,107,8],"Loyola":[67,5,71,11],"Las Palmas":[52,0,44,5]}},{"f":"2026-09-15","f25":"2025-09-16","s":{"Unicenter":[72,4,56,4],"Solar":[90,2,63,3],"Recoleta":[35,4,33,3],"Caballito":[124,8,69,3],"Cabildo":[78,9,88,3],"Loyola":[70,6,76,20],"Las Palmas":[58,2,54,7]}},{"f":"2026-09-16","f25":"2025-09-17","s":{"Unicenter":[81,11,92,5],"Solar":[94,5,75,4],"Recoleta":[53,6,29,0],"Caballito":[109,11,88,4],"Cabildo":[78,8,100,6],"Loyola":[77,10,75,7],"Las Palmas":[61,4,45,4]}},{"f":"2026-09-17","f25":"2025-09-18","s":{"Unicenter":[62,5,69,6],"Solar":[93,5,89,8],"Recoleta":[37,5,37,4],"Caballito":[111,12,86,2],"Cabildo":[99,6,107,12],"Loyola":[98,13,92,21],"Las Palmas":[77,4,52,2]}},{"f":"2026-09-18","f25":"2025-09-19","s":{"Unicenter":[47,6,133,10],"Solar":[67,0,105,9],"Recoleta":[56,5,45,10],"Caballito":[87,2,118,15],"Cabildo":[57,7,155,16],"Loyola":[38,7,71,20],"Las Palmas":[55,3,66,1]}},{"f":"2026-09-19","f25":"2025-09-20","s":{"Unicenter":[115,11,158,5],"Solar":[133,5,113,10],"Recoleta":[59,4,46,9],"Caballito":[175,29,155,16],"Cabildo":[106,11,165,8],"Loyola":[199,31,212,39],"Las Palmas":[101,6,117,7]}},{"f":"2026-09-20","f25":"2025-09-21","s":{"Unicenter":[68,17,136,6],"Solar":[119,4,105,3],"Recoleta":[51,4,42,3],"Caballito":[111,9,71,4],"Cabildo":[0,0,0,0],"Loyola":[108,7,70,16],"Las Palmas":[39,3,38,2]}},{"f":"2026-09-21","f25":"2025-09-22","s":{"Unicenter":[56,6,73,7],"Solar":[70,5,63,3],"Recoleta":[33,3,27,0],"Caballito":[68,4,65,1],"Cabildo":[69,2,138,4],"Loyola":[58,9,50,9],"Las Palmas":[40,2,32,1]}},{"f":"2026-09-22","f25":"2025-09-23","s":{"Unicenter":[77,6,63,5],"Solar":[61,5,79,5],"Recoleta":[36,2,38,4],"Caballito":[86,9,74,5],"Cabildo":[98,4,103,12],"Loyola":[64,7,88,16],"Las Palmas":[54,4,43,0]}},{"f":"2026-09-23","f25":"2025-09-24","s":{"Unicenter":[87,4,82,3],"Solar":[96,8,541,11],"Recoleta":[40,3,33,3],"Caballito":[107,5,91,12],"Cabildo":[74,5,122,14],"Loyola":[73,9,83,13],"Las Palmas":[61,2,58,2]}},{"f":"2026-09-24","f25":"2025-09-25","s":{"Unicenter":[80,6,66,5],"Solar":[97,3,107,5],"Recoleta":[38,0,43,3],"Caballito":[85,3,84,9],"Cabildo":[93,5,150,8],"Loyola":[76,21,76,20],"Las Palmas":[54,0,58,6]}},{"f":"2026-09-25","f25":"2025-09-26","s":{"Unicenter":[103,11,103,7],"Solar":[130,11,90,3],"Recoleta":[31,11,51,9],"Caballito":[131,14,112,8],"Cabildo":[124,14,143,8],"Loyola":[71,32,106,27],"Las Palmas":[121,10,76,5]}},{"f":"2026-09-26","f25":"2025-09-27","s":{"Unicenter":[216,13,194,9],"Solar":[93,8,145,10],"Recoleta":[51,6,55,12],"Caballito":[172,14,167,16],"Cabildo":[111,13,178,15],"Loyola":[166,41,262,35],"Las Palmas":[115,18,98,8]}},{"f":"2026-09-27","f25":"2025-09-28","s":{"Unicenter":[113,13,132,6],"Solar":[114,14,96,4],"Recoleta":[54,6,49,10],"Caballito":[126,8,67,5],"Cabildo":[0,0,0,0],"Loyola":[142,45,46,19],"Las Palmas":[116,14,39,3]}},{"f":"2026-09-28","f25":"2025-09-29","s":{"Unicenter":[0,0,0,0],"Solar":[0,0,0,0],"Recoleta":[0,0,0,0],"Caballito":[1,0,0,0],"Cabildo":[0,0,0,0],"Loyola":[0,0,0,0],"Las Palmas":[0,0,0,0]}},{"f":"2026-09-29","f25":"2025-09-30","s":{"Unicenter":[106,5,70,6],"Solar":[89,6,61,3],"Recoleta":[28,4,41,7],"Caballito":[99,10,63,6],"Cabildo":[91,11,112,11],"Loyola":[84,18,35,7],"Las Palmas":[87,9,70,4]}},{"f":"2026-09-30","f25":"2025-10-01","s":{"Unicenter":[120,8,89,6],"Solar":[89,4,89,4],"Recoleta":[31,5,32,5],"Caballito":[123,10,85,7],"Cabildo":[88,6,111,9],"Loyola":[59,11,45,15],"Las Palmas":[65,5,40,4]}},{"f":"2026-10-01","f25":"2025-10-02","s":{"Unicenter":[91,5,107,8],"Solar":[97,6,83,10],"Recoleta":[32,6,40,5],"Caballito":[111,9,80,8],"Cabildo":[92,7,85,10],"Loyola":[98,15,96,12],"Las Palmas":[78,5,53,4]}},{"f":"2026-10-02","f25":"2025-10-03","s":{"Unicenter":[95,11,120,6],"Solar":[115,8,89,7],"Recoleta":[41,5,60,7],"Caballito":[150,11,100,19],"Cabildo":[114,6,160,9],"Loyola":[73,20,97,19],"Las Palmas":[91,6,75,4]}},{"f":"2026-10-03","f25":"2025-10-04","s":{"Unicenter":[183,6,173,9],"Solar":[127,9,135,11],"Recoleta":[56,8,45,7],"Caballito":[179,16,150,14],"Cabildo":[156,18,110,12],"Loyola":[191,43,228,44],"Las Palmas":[112,9,93,8]}},{"f":"2026-10-04","f25":"2025-10-05","s":{"Unicenter":[216,10,146,11],"Solar":[92,5,125,10],"Recoleta":[38,4,48,7],"Caballito":[79,3,70,9],"Cabildo":[0,0,0,0],"Loyola":[76,19,114,26],"Las Palmas":[69,3,92,9]}},{"f":"2026-10-05","f25":"2025-10-06","s":{"Unicenter":[108,10,99,7],"Solar":[58,3,86,4],"Recoleta":[40,3,33,4],"Caballito":[86,4,83,8],"Cabildo":[59,5,99,14],"Loyola":[75,9,49,16],"Las Palmas":[39,3,55,1]}},{"f":"2026-10-06","f25":"2025-10-07","s":{"Unicenter":[103,7,99,6],"Solar":[97,9,72,6],"Recoleta":[46,8,41,3],"Caballito":[104,11,83,5],"Cabildo":[124,8,133,4],"Loyola":[69,7,60,9],"Las Palmas":[68,7,53,4]}},{"f":"2026-10-07","f25":"2025-10-08","s":{"Unicenter":[89,7,124,9],"Solar":[85,2,72,1],"Recoleta":[48,5,35,2],"Caballito":[100,7,56,6],"Cabildo":[117,9,79,4],"Loyola":[76,14,43,9],"Las Palmas":[103,7,65,3]}},{"f":"2026-10-08","f25":"2025-10-09","s":{"Unicenter":[150,5,88,3],"Solar":[148,11,70,4],"Recoleta":[55,5,34,1],"Caballito":[104,15,83,9],"Cabildo":[99,8,107,9],"Loyola":[64,19,55,20],"Las Palmas":[113,10,56,2]}},{"f":"2026-10-09","f25":"2025-10-10","s":{"Unicenter":[204,26,144,13],"Solar":[187,11,106,8],"Recoleta":[55,8,48,4],"Caballito":[209,23,107,9],"Cabildo":[109,8,118,10],"Loyola":[239,61,92,17],"Las Palmas":[148,21,69,4]}},{"f":"2026-10-10","f25":"2025-10-11","s":{"Unicenter":[221,16,274,27],"Solar":[160,10,152,10],"Recoleta":[53,0,59,9],"Caballito":[163,11,176,14],"Cabildo":[172,9,120,12],"Loyola":[252,65,220,36],"Las Palmas":[138,10,114,14]}},{"f":"2026-10-11","f25":"2025-10-12","s":{"Unicenter":[182,22,273,22],"Solar":[142,4,160,10],"Recoleta":[43,2,78,10],"Caballito":[202,11,155,18],"Cabildo":[0,0,0,0],"Loyola":[138,24,216,33],"Las Palmas":[82,9,105,13]}},{"f":"2026-10-12","f25":"2025-10-13","s":{"Unicenter":[103,8,197,13],"Solar":[87,3,91,4],"Recoleta":[36,3,46,5],"Caballito":[101,16,113,13],"Cabildo":[79,5,50,0],"Loyola":[76,14,127,18],"Las Palmas":[62,4,70,6]}},{"f":"2026-10-13","f25":"2025-10-14","s":{"Unicenter":[100,7,94,10],"Solar":[114,8,71,4],"Recoleta":[35,4,32,1],"Caballito":[154,24,89,8],"Cabildo":[108,7,83,8],"Loyola":[87,22,56,11],"Las Palmas":[112,8,41,4]}},{"f":"2026-10-14","f25":"2025-10-15","s":{"Unicenter":[209,23,173,17],"Solar":[196,27,108,6],"Recoleta":[55,18,42,1],"Caballito":[178,23,131,11],"Cabildo":[132,15,133,9],"Loyola":[84,28,84,18],"Las Palmas":[126,16,56,2]}},{"f":"2026-10-15","f25":"2025-10-16","s":{"Unicenter":[203,22,48,10],"Solar":[183,22,124,8],"Recoleta":[68,19,66,7],"Caballito":[182,30,119,12],"Cabildo":[173,18,110,7],"Loyola":[96,27,80,11],"Las Palmas":[140,16,91,7]}},{"f":"2026-10-16","f25":"2025-10-17","s":{"Unicenter":[256,32,289,23],"Solar":[261,26,239,29],"Recoleta":[59,16,64,13],"Caballito":[246,41,206,26],"Cabildo":[195,20,171,14],"Loyola":[122,42,142,39],"Las Palmas":[206,35,114,27]}},{"f":"2026-10-17","f25":"2025-10-18","s":{"Unicenter":[372,53,603,64],"Solar":[381,46,391,52],"Recoleta":[74,14,78,20],"Caballito":[333,47,424,51],"Cabildo":[254,45,225,38],"Loyola":[295,68,275,69],"Las Palmas":[304,50,285,36]}},{"f":"2026-10-18","f25":"2025-10-19","s":{"Unicenter":[94,11,140,16],"Solar":[130,13,145,14],"Recoleta":[42,5,61,9],"Caballito":[100,10,102,18],"Cabildo":[1,0,0,0],"Loyola":[94,17,66,16],"Las Palmas":[135,13,120,11]}},{"f":"2026-10-19","f25":"2025-10-20","s":{"Unicenter":[43,4,96,4],"Solar":[84,7,68,4],"Recoleta":[40,7,30,2],"Caballito":[95,6,79,5],"Cabildo":[104,12,107,4],"Loyola":[52,15,58,11],"Las Palmas":[65,3,66,1]}},{"f":"2026-10-20","f25":"2025-10-21","s":{"Unicenter":[84,10,89,8],"Solar":[84,5,129,9],"Recoleta":[34,4,36,6],"Caballito":[86,10,69,7],"Cabildo":[107,14,99,10],"Loyola":[43,18,41,14],"Las Palmas":[74,5,80,4]}},{"f":"2026-10-21","f25":"2025-10-22","s":{"Unicenter":[115,11,108,10],"Solar":[124,12,90,7],"Recoleta":[45,5,54,5],"Caballito":[105,10,78,12],"Cabildo":[105,5,117,8],"Loyola":[68,23,39,23],"Las Palmas":[82,9,78,6]}},{"f":"2026-10-22","f25":"2025-10-23","s":{"Unicenter":[116,10,70,7],"Solar":[100,12,79,3],"Recoleta":[58,12,36,0],"Caballito":[121,12,89,9],"Cabildo":[140,14,106,8],"Loyola":[100,24,72,12],"Las Palmas":[38,6,66,6]}},{"f":"2026-10-23","f25":"2025-10-24","s":{"Unicenter":[101,7,139,11],"Solar":[94,7,102,5],"Recoleta":[38,13,55,10],"Caballito":[117,15,115,7],"Cabildo":[101,12,129,10],"Loyola":[70,21,94,27],"Las Palmas":[79,6,104,10]}},{"f":"2026-10-24","f25":"2025-10-25","s":{"Unicenter":[258,18,243,13],"Solar":[131,9,163,10],"Recoleta":[49,15,47,6],"Caballito":[192,24,169,25],"Cabildo":[133,17,133,14],"Loyola":[212,45,276,45],"Las Palmas":[151,19,88,13]}},{"f":"2026-10-25","f25":"2025-10-26","s":{"Unicenter":[159,12,230,22],"Solar":[128,14,135,14],"Recoleta":[41,6,83,13],"Caballito":[133,10,103,12],"Cabildo":[0,0,0,0],"Loyola":[124,31,124,8],"Las Palmas":[85,10,94,9]}},{"f":"2026-10-26","f25":"2025-10-27","s":{"Unicenter":[90,9,104,5],"Solar":[68,3,68,4],"Recoleta":[28,1,26,2],"Caballito":[71,5,77,9],"Cabildo":[91,5,102,6],"Loyola":[45,6,66,5],"Las Palmas":[46,6,48,3]}},{"f":"2026-10-27","f25":"2025-10-28","s":{"Unicenter":[83,5,105,11],"Solar":[78,6,75,5],"Recoleta":[37,4,41,2],"Caballito":[81,12,73,6],"Cabildo":[97,8,104,9],"Loyola":[55,8,40,8],"Las Palmas":[52,5,25,4]}},{"f":"2026-10-28","f25":"2025-10-29","s":{"Unicenter":[125,6,105,15],"Solar":[92,3,108,10],"Recoleta":[42,6,45,6],"Caballito":[85,8,88,5],"Cabildo":[99,8,149,17],"Loyola":[64,9,82,16],"Las Palmas":[58,2,58,7]}},{"f":"2026-10-29","f25":"2025-10-30","s":{"Unicenter":[102,8,106,10],"Solar":[87,6,95,12],"Recoleta":[41,6,46,8],"Caballito":[106,18,95,15],"Cabildo":[120,5,96,5],"Loyola":[55,12,66,17],"Las Palmas":[33,3,94,5]}},{"f":"2026-10-30","f25":"2025-10-31","s":{"Unicenter":[146,17,122,17],"Solar":[131,11,122,8],"Recoleta":[53,6,47,6],"Caballito":[125,16,104,9],"Cabildo":[164,17,158,16],"Loyola":[125,32,67,22],"Las Palmas":[142,14,84,4]}},{"f":"2026-10-31","f25":"2025-11-01","s":{"Unicenter":[261,29,207,17],"Solar":[178,20,165,17],"Recoleta":[86,5,73,11],"Caballito":[211,24,202,24],"Cabildo":[195,21,174,15],"Loyola":[258,62,203,43],"Las Palmas":[195,27,123,13]}},{"f":"2026-11-01","f25":"2025-11-02","s":{"Unicenter":[157,19,206,19],"Solar":[180,10,113,16],"Recoleta":[60,15,58,3],"Caballito":[131,14,80,17],"Cabildo":[0,0,0,0],"Loyola":[139,35,107,16],"Las Palmas":[152,13,64,5]}},{"f":"2026-11-02","f25":"2025-11-03","s":{"Unicenter":[124,8,115,12],"Solar":[116,7,81,6],"Recoleta":[45,5,46,5],"Caballito":[119,11,93,7],"Cabildo":[137,18,117,11],"Loyola":[83,16,76,22],"Las Palmas":[92,9,52,6]}},{"f":"2026-11-03","f25":"2025-11-04","s":{"Unicenter":[114,12,95,8],"Solar":[119,9,112,6],"Recoleta":[65,7,47,4],"Caballito":[122,14,70,7],"Cabildo":[89,10,134,13],"Loyola":[56,10,51,9],"Las Palmas":[72,2,48,3]}},{"f":"2026-11-04","f25":"2025-11-05","s":{"Unicenter":[146,10,161,12],"Solar":[148,16,121,9],"Recoleta":[51,9,36,5],"Caballito":[155,9,102,11],"Cabildo":[135,18,160,14],"Loyola":[88,20,103,21],"Las Palmas":[132,18,82,12]}},{"f":"2026-11-05","f25":"2025-11-06","s":{"Unicenter":[116,9,102,7],"Solar":[138,9,76,5],"Recoleta":[60,6,39,6],"Caballito":[145,13,119,17],"Cabildo":[148,10,149,9],"Loyola":[97,35,92,23],"Las Palmas":[45,11,87,7]}},{"f":"2026-11-06","f25":"2025-11-07","s":{"Unicenter":[159,13,146,16],"Solar":[113,8,109,12],"Recoleta":[47,8,41,12],"Caballito":[94,11,121,16],"Cabildo":[129,12,171,25],"Loyola":[83,28,88,29],"Las Palmas":[88,9,111,11]}},{"f":"2026-11-07","f25":"2025-11-08","s":{"Unicenter":[251,19,336,27],"Solar":[216,21,116,11],"Recoleta":[68,12,64,5],"Caballito":[276,38,210,30],"Cabildo":[209,29,218,24],"Loyola":[273,64,201,47],"Las Palmas":[191,21,119,15]}},{"f":"2026-11-08","f25":"2025-11-09","s":{"Unicenter":[235,21,256,24],"Solar":[141,15,109,6],"Recoleta":[89,9,39,10],"Caballito":[160,21,128,10],"Cabildo":[0,0,0,0],"Loyola":[128,23,152,19],"Las Palmas":[102,11,93,6]}},{"f":"2026-11-09","f25":"2025-11-10","s":{"Unicenter":[104,7,null,12],"Solar":[122,14,73,4],"Recoleta":[53,8,42,3],"Caballito":[120,16,92,8],"Cabildo":[118,6,0,0],"Loyola":[82,12,75,20],"Las Palmas":[66,2,119,8]}},{"f":"2026-11-10","f25":"2025-11-11","s":{"Unicenter":[92,4,null,19],"Solar":[108,7,88,11],"Recoleta":[37,6,34,4],"Caballito":[86,8,141,15],"Cabildo":[76,4,0,0],"Loyola":[62,6,83,14],"Las Palmas":[77,7,79,7]}},{"f":"2026-11-11","f25":"2025-11-12","s":{"Unicenter":[102,10,null,7],"Solar":[110,15,73,5],"Recoleta":[44,6,19,4],"Caballito":[113,8,94,6],"Cabildo":[122,5,112,8],"Loyola":[109,50,76,12],"Las Palmas":[130,6,71,0]}},{"f":"2026-11-12","f25":"2025-11-13","s":{"Unicenter":[109,10,71,4],"Solar":[132,12,81,6],"Recoleta":[51,6,53,0],"Caballito":[123,10,91,10],"Cabildo":[102,10,113,2],"Loyola":[108,65,39,18],"Las Palmas":[68,8,63,4]}},{"f":"2026-11-13","f25":"2025-11-14","s":{"Unicenter":[154,12,139,14],"Solar":[120,10,131,11],"Recoleta":[41,10,48,16],"Caballito":[171,15,109,10],"Cabildo":[94,10,117,13],"Loyola":[160,76,105,25],"Las Palmas":[103,6,103,10]}},{"f":"2026-11-14","f25":"2025-11-15","s":{"Unicenter":[280,12,233,17],"Solar":[109,8,181,19],"Recoleta":[52,13,67,8],"Caballito":[226,27,183,27],"Cabildo":[123,16,193,25],"Loyola":[284,121,236,64],"Las Palmas":[119,10,91,10]}},{"f":"2026-11-15","f25":"2025-11-16","s":{"Unicenter":[218,17,250,18],"Solar":[120,10,115,6],"Recoleta":[45,2,57,6],"Caballito":[139,9,123,19],"Cabildo":[0,0,0,0],"Loyola":[211,71,82,26],"Las Palmas":[137,10,86,6]}},{"f":"2026-11-16","f25":"2025-11-17","s":{"Unicenter":[108,6,92,9],"Solar":[90,13,83,5],"Recoleta":[43,5,40,7],"Caballito":[142,8,130,13],"Cabildo":[87,2,138,11],"Loyola":[96,26,78,14],"Las Palmas":[41,6,92,5]}},{"f":"2026-11-17","f25":"2025-11-18","s":{"Unicenter":[115,7,89,10],"Solar":[95,4,94,7],"Recoleta":[38,3,42,6],"Caballito":[110,9,90,9],"Cabildo":[97,9,158,17],"Loyola":[55,25,76,25],"Las Palmas":[75,7,106,6]}},{"f":"2026-11-18","f25":"2025-11-19","s":{"Unicenter":[138,11,138,20],"Solar":[128,8,138,10],"Recoleta":[37,4,45,7],"Caballito":[133,5,90,8],"Cabildo":[115,10,117,11],"Loyola":[112,43,101,29],"Las Palmas":[107,8,86,5]}},{"f":"2026-11-19","f25":"2025-11-20","s":{"Unicenter":[126,7,103,10],"Solar":[93,3,137,11],"Recoleta":[35,1,58,8],"Caballito":[81,6,149,14],"Cabildo":[58,4,108,14],"Loyola":[81,24,83,30],"Las Palmas":[105,4,202,17]}},{"f":"2026-11-20","f25":"2025-11-21","s":{"Unicenter":[191,15,143,11],"Solar":[137,16,95,6],"Recoleta":[33,6,61,11],"Caballito":[210,29,148,15],"Cabildo":[162,11,134,19],"Loyola":[223,42,93,43],"Las Palmas":[144,22,74,4]}},{"f":"2026-11-21","f25":"2025-11-22","s":{"Unicenter":[134,16,359,33],"Solar":[135,14,170,16],"Recoleta":[62,13,78,16],"Caballito":[197,30,231,23],"Cabildo":[174,18,262,25],"Loyola":[283,72,262,135],"Las Palmas":[171,16,163,18]}},{"f":"2026-11-22","f25":"2025-11-23","s":{"Unicenter":[129,23,251,20],"Solar":[117,12,118,10],"Recoleta":[59,9,92,18],"Caballito":[119,9,118,14],"Cabildo":[0,0,0,0],"Loyola":[156,43,198,53],"Las Palmas":[160,9,109,8]}},{"f":"2026-11-23","f25":"2025-11-24","s":{"Unicenter":[235,22,284,19],"Solar":[142,9,137,9],"Recoleta":[60,13,67,11],"Caballito":[137,19,124,13],"Cabildo":[0,0,0,0],"Loyola":[162,43,183,51],"Las Palmas":[129,10,102,12]}},{"f":"2026-11-24","f25":"2025-11-25","s":{"Unicenter":[115,7,105,6],"Solar":[92,4,81,3],"Recoleta":[35,4,50,11],"Caballito":[92,10,116,7],"Cabildo":[116,11,146,13],"Loyola":[75,24,90,30],"Las Palmas":[62,7,69,4]}},{"f":"2026-11-25","f25":"2025-11-26","s":{"Unicenter":[160,7,177,18],"Solar":[121,7,123,14],"Recoleta":[36,5,50,4],"Caballito":[124,9,154,13],"Cabildo":[111,12,157,25],"Loyola":[76,26,106,31],"Las Palmas":[85,8,92,12]}},{"f":"2026-11-26","f25":"2025-11-27","s":{"Unicenter":[164,10,148,17],"Solar":[160,15,139,15],"Recoleta":[57,15,66,10],"Caballito":[198,20,145,16],"Cabildo":[178,13,143,19],"Loyola":[79,45,104,19],"Las Palmas":[126,14,99,16]}},{"f":"2026-11-27","f25":"2025-11-28","s":{"Unicenter":[230,24,186,20],"Solar":[168,25,189,18],"Recoleta":[71,13,88,16],"Caballito":[212,21,191,21],"Cabildo":[164,19,192,18],"Loyola":[114,39,124,24],"Las Palmas":[167,21,125,10]}},{"f":"2026-11-28","f25":"2025-11-29","s":{"Unicenter":[463,31,298,35],"Solar":[174,13,205,21],"Recoleta":[75,10,76,8],"Caballito":[248,28,248,34],"Cabildo":[128,14,232,33],"Loyola":[155,61,230,41],"Las Palmas":[140,12,152,17]}},{"f":"2026-11-29","f25":"2025-11-30","s":{"Unicenter":[481,39,299,26],"Solar":[249,24,213,25],"Recoleta":[85,13,91,18],"Caballito":[138,10,108,15],"Cabildo":[0,0,0,0],"Loyola":[160,33,87,21],"Las Palmas":[225,17,96,12]}}];
+const UPDATED = "01/12/2026";
+const STORES = ["Unicenter","Solar","Recoleta","Caballito","Cabildo","Loyola","Las Palmas"];
+const SALIDAS = {"Recoleta":1,"Cabildo":1};
+const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const MESES_L = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const DOW = ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
+const MIN_TRAF = 10; // por debajo, el contador no midió (o el local estuvo cerrado)
+
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const fmtN = n => n==null||isNaN(n) ? "–" : Math.round(n).toLocaleString("es-AR");
+const fmtP = (n,d=1) => n==null||isNaN(n)||!isFinite(n) ? "–" : (n*100).toLocaleString("es-AR",{minimumFractionDigits:d,maximumFractionDigits:d})+"%";
+const fmtD = (n,d=1) => { if(n==null||isNaN(n)||!isFinite(n)) return '<span class="delta flat">–</span>';
+  const cls = n>0.005?"up":n<-0.005?"down":"flat"; const ar = n>0.005?"▲":n<-0.005?"▼":"■";
+  return `<span class="delta ${cls}">${ar} ${n>0?"+":""}${(n*100).toLocaleString("es-AR",{minimumFractionDigits:d,maximumFractionDigits:d})}%</span>`; };
+const dParse = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
+const dShort = s => { const d=dParse(s); return d.getDate()+" "+MESES[d.getMonth()]; };
+const valid = t => typeof t==="number" && t>=MIN_TRAF;
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs={},parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function txt(parent,x,y,s,cls,anchor="start",extra={}){const t=el("text",Object.assign({x,y,class:cls,"text-anchor":anchor},extra),parent);t.textContent=s;return t;}
+
+// tooltip
+const tip=$("tip");
+function showTip(html,ev){tip.innerHTML=html;tip.style.opacity=1;moveTip(ev);}
+function moveTip(ev){const w=tip.offsetWidth,h=tip.offsetHeight;let x=ev.clientX+14,y=ev.clientY+14;if(x+w>innerWidth-8)x=ev.clientX-w-14;if(y+h>innerHeight-8)y=ev.clientY-h-14;tip.style.left=x+"px";tip.style.top=y+"px";}
+function hideTip(){tip.style.opacity=0;}
+
+// ---------- agregación ----------
+// r = [traf25, tick25, traf26, tick26]
+function agg(days, stores){
+  let T25=0,K25=0,T26=0,K26=0, cT25=0,cK25=0,cT26=0,cK26=0, mT25=0,mT26=0, mK25=0,mK26=0, miss=0;
+  for(const d of days) for(const s of stores){
+    const r=d.s[s]; const t25=r[0],k25=r[1]||0,t26=r[2],k26=r[3]||0;
+    K25+=k25; K26+=k26;
+    if(valid(t25)){T25+=t25;cT25+=t25;cK25+=k25;}
+    if(valid(t26)){T26+=t26;cT26+=t26;cK26+=k26;} else if(k26>0) miss++;
+    if(valid(t25)&&valid(t26)){mT25+=t25;mT26+=t26;mK25+=k25;mK26+=k26;}
+  }
+  const c25=cT25?cK25/cT25:NaN, c26=cT26?cK26/cT26:NaN;
+  // descomposición sobre días comparables
+  const C0=mT25?mK25/mT25:0, C1=mT26?mK26/mT26:0;
+  const efT = mK25 ? (mT26-mT25)*C0/mK25 : NaN;
+  const efC = mK25 ? mT26*(C1-C0)/mK25 : NaN;
+  return {T25,T26,K25,K26,c25,c26,
+    dT: mT25? mT26/mT25-1 : NaN,
+    dK: K25? K26/K25-1 : NaN,
+    dC: c25? c26/c25-1 : NaN,
+    efT, efC, miss};
+}
+function diagnose(a){
+  const th=0.03;
+  if(isNaN(a.dT)||isNaN(a.dC)) return {t:"Sin datos",ic:"?",col:"var(--flat)"};
+  if(a.dT<-th && a.dC<-th) return {t:"Cae tráfico y conversión",ic:"✕",col:"var(--down)"};
+  if(a.dT<-th) return {t:"Entra menos gente · foco pauta",ic:"!",col:"var(--down)"};
+  if(a.dC<-th) return {t:"Entra gente, no compra · foco local",ic:"!",col:"var(--down)"};
+  if(a.dT>th || a.dC>th) return {t:"Crece",ic:"✓",col:"var(--up)"};
+  return {t:"Estable",ic:"■",col:"var(--flat)"};
+}
+
+// ---------- estado ----------
+const ALL_START=DATA[0].f, ALL_END=DATA[DATA.length-1].f;
+const periods=[{id:"all",l:"Todo"}];
+{ const seen=new Set(); for(const d of DATA){const k=d.f.slice(0,7); if(!seen.has(k)){seen.add(k); const m=+k.slice(5,7)-1; periods.push({id:k,l:MESES_L[m]});}} }
+periods.push({id:"l28",l:"Últimas 4 semanas"});
+const state={period:"all",store:"Total",metric:"traf",gran:"week",tab:"resumen"};
+function periodDays(){
+  if(state.period==="all") return DATA;
+  if(state.period==="l28") return DATA.slice(-28);
+  return DATA.filter(d=>d.f.startsWith(state.period));
+}
+
+function chips(container,opts,key,onchange){
+  const c=$(container); c.innerHTML="";
+  for(const o of opts){const b=document.createElement("button");b.className="chip"+(state[key]===o.id?" on":"");b.textContent=o.l;
+    b.onclick=()=>{state[key]=o.id;chips(container,opts,key,onchange);onchange();};c.appendChild(b);}
+}
+
+// ---------- RESUMEN ----------
+function renderResumen(){
+  const days=periodDays(); const a=agg(days,STORES);
+  const d0=days[0].f,d1=days[days.length-1].f;
+  $("kpis").innerHTML=`
+   <div class="kpi"><div class="k">Tráfico</div><div class="v">${fmtN(a.T26)}</div><div class="c">${fmtD(a.dT)} vs. 2025 · ${fmtN(a.T25)}</div></div>
+   <div class="kpi"><div class="k">Tickets</div><div class="v">${fmtN(a.K26)}</div><div class="c">${fmtD(a.dK)} vs. 2025 · ${fmtN(a.K25)}</div></div>
+   <div class="kpi"><div class="k">Conversión</div><div class="v">${fmtP(a.c26)}</div><div class="c">${fmtD(a.dC)} vs. 2025 · ${fmtP(a.c25)}</div></div>
+   <div class="kpi"><div class="k">Período</div><div class="v" style="font-size:22px;margin-top:14px">${dShort(d0)} – ${dShort(d1)}</div><div class="c">${days.length} días · 7 locales con contador</div></div>`;
+  let h=`<thead><tr><th>Local</th><th>Tráfico 2026</th><th>vs. 2025</th><th>Tickets 2026</th><th>vs. 2025</th><th>Conversión 2026</th><th>2025</th><th>vs. 2025</th><th>Diagnóstico</th></tr></thead><tbody>`;
+  const rows=STORES.map(s=>({s,a:agg(days,[s])})).sort((x,y)=>(x.a.dT||0)-(y.a.dT||0));
+  for(const {s,a:b} of rows){const dg=diagnose(b);
+    h+=`<tr><td>${s}${SALIDAS[s]?' <span style="color:var(--text-3);font-size:11px">(salidas)</span>':''}${b.miss?` <span title="Días con ventas pero sin dato de contador" style="color:var(--text-3);font-size:11px">· ${b.miss} días sin contador</span>`:''}</td>
+    <td>${fmtN(b.T26)}</td><td>${fmtD(b.dT)}</td><td>${fmtN(b.K26)}</td><td>${fmtD(b.dK)}</td><td>${fmtP(b.c26)}</td><td style="color:var(--text-2)">${fmtP(b.c25)}</td><td>${fmtD(b.dC)}</td>
+    <td><span class="diag"><span class="dot" style="background:${dg.col}"></span>${dg.t}</span></td></tr>`;}
+  h+=`<tr class="total"><td>Total locales</td><td>${fmtN(a.T26)}</td><td>${fmtD(a.dT)}</td><td>${fmtN(a.K26)}</td><td>${fmtD(a.dK)}</td><td>${fmtP(a.c26)}</td><td style="color:var(--text-2)">${fmtP(a.c25)}</td><td>${fmtD(a.dC)}</td><td></td></tr></tbody>`;
+  $("semaforo").innerHTML=h;
+  renderAlerts(days);
+}
+function weeks(days){ // agrupa por semana lunes-domingo
+  const out=[];let cur=null;
+  for(const d of days){const dt=dParse(d.f);const dow=(dt.getDay()+6)%7;
+    if(!cur||dow===0){cur={start:d.f,days:[]};out.push(cur);} cur.days.push(d);}
+  return out;
+}
+function renderAlerts(days){
+  const last=days.slice(-28); const wk=weeks(last).filter(w=>w.days.length>=4);
+  const items=[];
+  for(const s of STORES){
+    const a=agg(last,[s]);
+    let streak=0; for(let i=wk.length-1;i>=0;i--){const x=agg(wk[i].days,[s]); if(x.dT<-0.03) streak++; else break;}
+    if(streak>=2) items.push({sev:2,s,t:`<b>${s}</b>: ${streak} semanas seguidas con menos tráfico que 2025 (${fmtD(a.dT)} en las últimas 4 semanas). Candidato a campaña de alcance geolocalizada.`});
+    else if(a.dT<-0.05) items.push({sev:1,s,t:`<b>${s}</b>: el tráfico de las últimas 4 semanas está ${fmtD(a.dT)} vs. 2025.`});
+    if(a.dC<-0.08) items.push({sev:2,s,t:`<b>${s}</b>: la conversión cayó ${fmtD(a.dC)} (${fmtP(a.c25)} → ${fmtP(a.c26)}). Entra gente pero compra menos: revisar el local (stock, equipo, vidriera).`});
+    if(a.dT>0.08 && a.dC>=-0.03) items.push({sev:0,s,t:`<b>${s}</b>: viene bien, tráfico ${fmtD(a.dT)} y conversión ${fmtD(a.dC)} vs. 2025.`});
+    if(a.miss>=3) items.push({sev:1,s,t:`<b>${s}</b>: ${a.miss} días con ventas pero sin dato de contador. Revisar el contador; esos días no cuentan para la conversión.`});
+  }
+  items.sort((x,y)=>y.sev-x.sev);
+  const ic={2:["!","var(--down)"],1:["i","#b07a00"],0:["✓","var(--up)"]};
+  $("alerts").innerHTML = items.length? items.map(i=>`<li><span class="ic" style="background:${ic[i.sev][1]}">${ic[i.sev][0]}</span><span>${i.t}</span></li>`).join("") : `<li>Sin alertas en el período.</li>`;
+}
+
+// ---------- DIAGNOSTICO ----------
+function renderScatter(){
+  const days=periodDays(); const box=$("scatter"); box.innerHTML="";
+  const pts=STORES.map(s=>({s,a:agg(days,[s])})).filter(p=>!isNaN(p.a.dT)&&!isNaN(p.a.dC));
+  const W=1000,H=460,m={l:60,r:30,t:24,b:46};
+  let mx=Math.max(0.1,...pts.map(p=>Math.abs(p.a.dT)))*1.25, my=Math.max(0.1,...pts.map(p=>Math.abs(p.a.dC)))*1.25;
+  const X=v=>m.l+(v+mx)/(2*mx)*(W-m.l-m.r), Y=v=>H-m.b-(v+my)/(2*my)*(H-m.t-m.b);
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`},box);
+  // cuadrantes
+  const q=[[X(0),m.t,W-m.r-X(0),Y(0)-m.t,"Crece: más gente y vende mejor","end","start"],
+           [m.l,m.t,X(0)-m.l,Y(0)-m.t,"Entra menos gente, pero convierte mejor → foco pauta","start","start"],
+           [X(0),Y(0),W-m.r-X(0),H-m.b-Y(0),"Entra más gente, pero no compra → foco local","end","end"],
+           [m.l,Y(0),X(0)-m.l,H-m.b-Y(0),"Cae todo: pauta + local","start","end"]];
+  q.forEach(([x,y,w,h,l,ha,va],i)=>{ if(i===3) el("rect",{x,y,width:w,height:h,fill:css("--down"),opacity:.05},svg);
+    txt(svg, ha==="end"?x+w-10:x+10, va==="start"?y+18:y+h-10, l,"lbl2",ha);});
+  // ejes
+  for(const v of [-mx,-mx/2,0,mx/2,mx]){ el("line",{x1:X(v),x2:X(v),y1:m.t,y2:H-m.b,stroke:css(v===0?"--text-3":"--grid"),"stroke-width":v===0?1:1},svg); txt(svg,X(v),H-m.b+18,fmtP(v,0),"ax","middle");}
+  for(const v of [-my,-my/2,0,my/2,my]){ el("line",{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:css(v===0?"--text-3":"--grid"),"stroke-width":1},svg); txt(svg,m.l-8,Y(v)+4,fmtP(v,0),"ax","end");}
+  txt(svg,(m.l+W-m.r)/2,H-8,"Variación de tráfico vs. 2025 →","ax","middle");
+  const yl=txt(svg,16,(m.t+H-m.b)/2,"Variación de conversión vs. 2025 →","ax","middle"); yl.setAttribute("transform",`rotate(-90 16 ${(m.t+H-m.b)/2})`);
+  const placed=pts.map(p=>({x:X(p.a.dT)-9,y:Y(p.a.dC)-9,w:18,h:18}));
+  const hitBox=(b)=>placed.some(o=>b.x<o.x+o.w&&b.x+b.w>o.x&&b.y<o.y+o.h&&b.y+b.h>o.y);
+  for(const p of pts){
+    const cx=X(p.a.dT),cy=Y(p.a.dC); const w=p.s.length*7.2+4;
+    el("circle",{cx,cy,r:7,fill:css("--text"),stroke:css("--surface"),"stroke-width":2},svg);
+    const cand=[[cx+11,cy+4,"start",{x:cx+10,y:cy-9,w,h:16}],[cx,cy-14,"middle",{x:cx-w/2,y:cy-28,w,h:16}],[cx,cy+24,"middle",{x:cx-w/2,y:cy+11,w,h:16}],[cx-11,cy+4,"end",{x:cx-10-w,y:cy-9,w,h:16}],[cx,cy-30,"middle",{x:cx-w/2,y:cy-44,w,h:16}],[cx,cy+40,"middle",{x:cx-w/2,y:cy+27,w,h:16}]];
+    const c=cand.find(k=>!hitBox(k[3]))||cand[0]; placed.push(c[3]);
+    txt(svg,c[0],c[1],p.s,"lbl",c[2]);
+    const hit=el("circle",{cx,cy,r:18,fill:"transparent",style:"cursor:default"},svg);
+    hit.onmousemove=e=>showTip(`<b>${p.s}</b><br>Tráfico ${fmtN(p.a.T26)} (${fmtP(p.a.dT)})<br>Conversión ${fmtP(p.a.c26)} vs ${fmtP(p.a.c25)} (${fmtP(p.a.dC)})<br>Tickets ${fmtN(p.a.K26)} (${fmtP(p.a.dK)})`,e);
+    hit.onmouseleave=hideTip;
+  }
+}
+function renderDecomp(){
+  const days=periodDays(); const box=$("decomp"); box.innerHTML="";
+  const rows=STORES.map(s=>({s,a:agg(days,[s])})).concat([{s:"Total locales",a:agg(days,STORES)}]);
+  const W=1000,rowH=44,m={l:130,r:70,t:10,b:30},H=m.t+m.b+rows.length*rowH;
+  let mx=0.05; for(const r of rows) mx=Math.max(mx,Math.abs(r.a.efT),Math.abs(r.a.efC),Math.abs(r.a.efT+r.a.efC));
+  mx*=1.1;
+  const X=v=>m.l+(v+mx)/(2*mx)*(W-m.l-m.r);
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`},box);
+  for(const v of [-mx,-mx/2,0,mx/2,mx]){el("line",{x1:X(v),x2:X(v),y1:m.t,y2:H-m.b,stroke:css(v===0?"--text-3":"--grid")},svg);txt(svg,X(v),H-m.b+18,fmtP(v,0),"ax","middle");}
+  rows.forEach((r,i)=>{
+    const y=m.t+i*rowH; const tot=r.a.efT+r.a.efC;
+    if(i===rows.length-1) el("line",{x1:0,x2:W,y1:y,y2:y,stroke:css("--line")},svg);
+    txt(svg,m.l-12,y+rowH/2+4,r.s,"lbl","end",i===rows.length-1?{"font-weight":"500"}:{});
+    const bh=12;
+    [[r.a.efT,"--s1",y+rowH/2-bh-1],[r.a.efC,"--s2",y+rowH/2+1]].forEach(([v,c,yy])=>{
+      if(isNaN(v))return; const x0=X(Math.min(0,v)),w=Math.max(1,Math.abs(X(v)-X(0)));
+      el("rect",{x:x0,y:yy,width:w,height:bh,rx:3,fill:css(c)},svg);});
+    if(!isNaN(tot)){ el("line",{x1:X(tot),x2:X(tot),y1:y+rowH/2-bh-5,y2:y+rowH/2+bh+5,stroke:css("--text"),"stroke-width":2},svg);
+      txt(svg,W-m.r+8,y+rowH/2+4,(tot>0?"+":"")+fmtP(tot),"lbl","start");}
+    const hit=el("rect",{x:0,y,width:W,height:rowH,fill:"transparent"},svg);
+    hit.onmousemove=e=>showTip(`<b>${r.s}</b><br>Efecto tráfico: ${fmtP(r.a.efT)}<br>Efecto conversión: ${fmtP(r.a.efC)}<br>Variación de tickets: ${fmtP(tot)}<br><span style="opacity:.7">Días comparables con contador</span>`,e);
+    hit.onmouseleave=hideTip;
+  });
+}
+
+// ---------- EVOLUCION ----------
+function seriesFor(days){
+  const stores= state.store==="Total"?STORES:[state.store];
+  const groups = state.gran==="day" ? days.map(d=>({lab:d.f,days:[d]})) : weeks(days).filter(w=>w.days.length>=4).map(w=>({lab:w.start,days:w.days}));
+  return groups.map(g=>{
+    let t25=0,t26=0,k25=0,k26=0,ct25=0,ck25=0,ct26=0,ck26=0,n25=0,n26=0;
+    for(const d of g.days) for(const s of stores){const r=d.s[s];
+      k25+=r[1]||0;k26+=r[3]||0;
+      if(valid(r[0])){t25+=r[0];ct25+=r[0];ck25+=r[1]||0;n25++;}
+      if(valid(r[2])){t26+=r[2];ct26+=r[2];ck26+=r[3]||0;n26++;}}
+    const v = state.metric==="traf"?[n25?t25:null,n26?t26:null]: state.metric==="tick"?[k25,k26]:[ct25?ck25/ct25:null,ct26?ck26/ct26:null];
+    return {lab:g.lab,v25:v[0],v26:v[1],n:g.days.length,f25:g.days[0].f25};
+  });
+}
+function renderLine(){
+  const days=periodDays(); const box=$("line"); box.innerHTML="";
+  const S=seriesFor(days); const isP=state.metric==="conv";
+  const W=1000,H=380,m={l:62,r:20,t:16,b:40};
+  const vals=S.flatMap(p=>[p.v25,p.v26]).filter(v=>v!=null);
+  let ymax=Math.max(...vals)*1.12, ymin=0;
+  const X=i=>m.l+(S.length===1?0.5:i/(S.length-1))*(W-m.l-m.r), Y=v=>H-m.b-(v-ymin)/(ymax-ymin)*(H-m.t-m.b);
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`},box);
+  for(let k=0;k<=4;k++){const v=ymin+(ymax-ymin)*k/4; el("line",{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:css("--grid")},svg); txt(svg,m.l-8,Y(v)+4,isP?fmtP(v,0):fmtN(v),"ax","end");}
+  const step=Math.max(1,Math.ceil(S.length/10));
+  S.forEach((p,i)=>{ if(i%step===0) txt(svg,X(i),H-m.b+20,(state.gran==="week"?"sem ":"")+dShort(p.lab),"ax","middle");});
+  // weekends shading on daily
+  if(state.gran==="day") S.forEach((p,i)=>{const dw=dParse(p.lab).getDay(); if(dw===6){const w=(W-m.l-m.r)/(S.length-1); el("rect",{x:X(i)-w/2,y:m.t,width:w*2,height:H-m.t-m.b,fill:css("--surface-2")},svg);} });
+  const path=(key)=>{let d="",pen=false;S.forEach((p,i)=>{const v=p[key];if(v==null){pen=false;return;} d+=(pen?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1)+" ";pen=true;});return d;};
+  el("path",{d:path("v25"),fill:"none",stroke:css("--y25"),"stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"},svg);
+  el("path",{d:path("v26"),fill:"none",stroke:css("--y26"),"stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"},svg);
+  // crosshair
+  const cross=el("line",{y1:m.t,y2:H-m.b,stroke:css("--text-3"),"stroke-dasharray":"3 3",opacity:0},svg);
+  const c26=el("circle",{r:4.5,fill:css("--y26"),stroke:css("--surface"),"stroke-width":2,opacity:0},svg);
+  const c25=el("circle",{r:4.5,fill:css("--y25"),stroke:css("--surface"),"stroke-width":2,opacity:0},svg);
+  const ov=el("rect",{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:"transparent"},svg);
+  ov.onmousemove=e=>{const r=svg.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W;
+    const i=Math.max(0,Math.min(S.length-1,Math.round((x-m.l)/(W-m.l-m.r)*(S.length-1))));const p=S[i];
+    cross.setAttribute("x1",X(i));cross.setAttribute("x2",X(i));cross.setAttribute("opacity",1);
+    [[c26,p.v26],[c25,p.v25]].forEach(([c,v])=>{if(v==null){c.setAttribute("opacity",0);return;}c.setAttribute("cx",X(i));c.setAttribute("cy",Y(v));c.setAttribute("opacity",1);});
+    const f=isP?fmtP:fmtN; const dv=(p.v25&&p.v26!=null)?p.v26/p.v25-1:NaN;
+    const lab = state.gran==="week"?`Semana del ${dShort(p.lab)}`:`${["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"][dParse(p.lab).getDay()]} ${dShort(p.lab)}`;
+    showTip(`<b>${lab}</b> · ${state.store==="Total"?"Total locales":state.store}<br>2026: <b>${f(p.v26)}</b><br>2025: ${f(p.v25)}${state.gran==="day"?` <span style="opacity:.7">(${dShort(p.f25)})</span>`:""}<br>Variación: ${fmtP(dv)}`,e);};
+  ov.onmouseleave=()=>{hideTip();[cross,c26,c25].forEach(x=>x.setAttribute("opacity",0));};
+}
+function divColor(v,lim){ // azul (+) gris (0) rojo (-)
+  const t=Math.max(-1,Math.min(1,v/lim));
+  const mid=hex(css("--divm")), end=hex(t>=0?css("--divn"):css("--divp"));
+  const a=Math.abs(t); return `rgb(${mid.map((c,i)=>Math.round(c+(end[i]-c)*a)).join(",")})`;
+}
+function seqColor(t){const a=hex(css("--seq0")),b=hex(css("--seq1"));t=Math.max(0,Math.min(1,t));return `rgb(${a.map((c,i)=>Math.round(c+(b[i]-c)*t)).join(",")})`;}
+function hex(h){h=h.replace("#","");return [0,2,4].map(i=>parseInt(h.substr(i,2),16));}
+function lum(rgb){const [r,g,b]=rgb.match(/\d+/g).map(Number);return (0.299*r+0.587*g+0.114*b);}
+function heat(box,rowsL,colsL,cell,colorFn,fmt,tipFn){
+  box.innerHTML="";const cw=Math.max(58,Math.min(110,860/colsL.length)),ch=38,ml=120,mt=28;
+  const W=ml+cw*colsL.length+4,H=mt+ch*rowsL.length+4;
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,style:`min-width:${Math.min(W,700)}px`},box);
+  colsL.forEach((c,j)=>txt(svg,ml+cw*j+cw/2,mt-10,c,"ax","middle"));
+  rowsL.forEach((r,i)=>{txt(svg,ml-12,mt+ch*i+ch/2+4,r,"lbl","end");
+    colsL.forEach((c,j)=>{const v=cell(i,j);const fill=v==null||isNaN(v)?css("--surface-2"):colorFn(v);
+      const x=ml+cw*j,y=mt+ch*i;el("rect",{x:x+1,y:y+1,width:cw-2,height:ch-2,rx:4,fill},svg);
+      if(v!=null&&!isNaN(v)){const t=txt(svg,x+cw/2,y+ch/2+4,fmt(v),"ax","middle");t.style.fill=lum(fill)<140?"#fff":"#191919";}
+      const hit=el("rect",{x,y,width:cw,height:ch,fill:"transparent"},svg);hit.onmousemove=e=>showTip(tipFn(i,j,v),e);hit.onmouseleave=hideTip;});});
+}
+function renderWeekHeat(){
+  const wk=weeks(periodDays()).filter(w=>w.days.length>=4); const rowsL=STORES.concat(["Total"]);
+  const vals=rowsL.map(s=>wk.map(w=>agg(w.days,s==="Total"?STORES:[s]).dT));
+  heat($("weekheat"),rowsL,wk.map(w=>dShort(w.start)),(i,j)=>vals[i][j],v=>divColor(v,0.3),v=>(v>0?"+":"")+Math.round(v*100)+"%",
+    (i,j,v)=>`<b>${rowsL[i]}</b> · semana del ${dShort(wk[j].start)}<br>Tráfico vs. 2025: ${fmtP(v)}`);
+}
+
+// ---------- DIA DE SEMANA ----------
+function renderDow(){
+  const days=periodDays(); const rowsL=STORES.concat(["Total"]);
+  const byDow=[0,1,2,3,4,5,6].map(k=>days.filter(d=>(dParse(d.f).getDay()+6)%7===k));
+  const A=rowsL.map(s=>byDow.map(ds=>agg(ds,s==="Total"?STORES:[s])));
+  const convs=A.flat().map(a=>a.c26).filter(v=>!isNaN(v)); const cmin=Math.min(...convs),cmax=Math.max(...convs);
+  heat($("dowConv"),rowsL,DOW,(i,j)=>A[i][j].c26,v=>seqColor((v-cmin)/(cmax-cmin||1)),v=>fmtP(v),
+    (i,j,v)=>`<b>${rowsL[i]}</b> · ${DOW[j]}<br>Conversión 2026: ${fmtP(v)}<br>2025: ${fmtP(A[i][j].c25)}<br>Tráfico promedio: ${fmtN(A[i][j].T26/Math.max(1,byDow[j].length))} por día`);
+  heat($("dowTraf"),rowsL,DOW,(i,j)=>A[i][j].dT,v=>divColor(v,0.3),v=>(v>0?"+":"")+Math.round(v*100)+"%",
+    (i,j,v)=>`<b>${rowsL[i]}</b> · ${DOW[j]}<br>Tráfico 2026: ${fmtN(A[i][j].T26)}<br>2025: ${fmtN(A[i][j].T25)}<br>Variación: ${fmtP(v)}`);
+}
+
+// ---------- render ----------
+function render(){
+  renderResumen(); renderScatter(); renderDecomp(); renderLine(); renderWeekHeat(); renderDow();
+}
+chips("fPeriod",periods,"period",render);
+chips("fMetric",[{id:"traf",l:"Tráfico"},{id:"tick",l:"Tickets"},{id:"conv",l:"Conversión"}],"metric",renderLine);
+chips("fGran",[{id:"week",l:"Semanal"},{id:"day",l:"Diaria"}],"gran",renderLine);
+$("fStore").innerHTML=`<option value="Total">Total locales</option>`+STORES.map(s=>`<option>${s}</option>`).join("");
+$("fStore").onchange=e=>{state.store=e.target.value;renderLine();};
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("on",s.id==="t-"+b.dataset.t));
+});
+// tema: claro por defecto
+const themeBtn=$("themeBtn");
+function setTheme(t){document.documentElement.dataset.theme=t;themeBtn.textContent=t==="dark"?"Modo claro":"Modo oscuro";try{localStorage.setItem("ayres-theme",t);}catch(e){} render();}
+themeBtn.onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+let saved="light";try{saved=localStorage.getItem("ayres-theme")||"light";}catch(e){}
+$("updated").textContent="Datos al "+dShort(ALL_END)+" · actualizado "+UPDATED;
+$("foot").innerHTML=`Tráfico: contador de cada local (Recoleta y Cabildo cuentan salidas; el resto, entradas). Tickets: ERP, comprobantes A, B y X con importe, sin notas de crédito ni cambios. Conversión = tickets ÷ tráfico, solo en días con contador. Cada día de 2026 se compara con el mismo día de la semana de 2025 (364 días antes). Las variaciones de tráfico comparan solo días con contador en los dos años.`;
+setTheme(saved);
+</script>
+</body>
+</html>
