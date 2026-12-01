@@ -63,7 +63,7 @@ h2{font-weight:400;font-size:13px;letter-spacing:.2em;text-transform:uppercase;m
 .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-top:12px}
 table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
 th{font-weight:400;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-th:first-child,td:first-child,th:last-child,td:last-child{text-align:left}
+th:first-child,td:first-child,#semaforo th:last-child,#semaforo td:last-child{text-align:left}
 td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 tr:last-child td{border-bottom:0}
 tr.total td{font-weight:500;border-top:1px solid var(--text-3)}
@@ -89,6 +89,11 @@ tr.total td{font-weight:500;border-top:1px solid var(--text-3)}
 .lbl2{font-size:11px;fill:var(--text-2);font-family:inherit}
 .soon{border:1px dashed var(--text-3);border-radius:10px;padding:28px;margin-top:14px;color:var(--text-2);line-height:1.6;font-size:14px}
 .soon b{color:var(--text);font-weight:500}
+.demo-banner{display:flex;gap:14px;align-items:flex-start;background:#fff6dd;color:#5c4300;border:1px solid #f2d27a;border-radius:10px;padding:14px 18px;margin-top:22px;font-size:13.5px;line-height:1.5}
+:root[data-theme="dark"] .demo-banner{background:#3a2f12;color:#f5dfa0;border-color:#6b5520}
+.demo-ic{flex:0 0 22px;height:22px;border-radius:50%;background:#fbb315;color:#191919;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px}
+.demo-tag{display:inline-block;font-size:10px;letter-spacing:.12em;background:#fbb315;color:#191919;border-radius:4px;padding:2px 6px;margin-left:6px;vertical-align:middle;font-weight:500}
+.empty{color:var(--text-2);font-size:14px;padding:20px 0}
 .foot{margin-top:40px;font-size:11.5px;color:var(--text-3);line-height:1.6;border-top:1px solid var(--line);padding-top:14px}
 .scroll{overflow-x:auto}
 </style>
@@ -162,15 +167,21 @@ tr.total td{font-weight:500;border-top:1px solid var(--text-3)}
 
 <!-- PAUTA -->
 <section class="tab" id="t-pauta">
-  <h2>Pauta vs. tráfico</h2>
-  <div class="soon">
-    <b>Esta solapa se completa cuando arranquen las campañas de alcance geolocalizadas.</b><br>
-    La inversión de Meta se trae por API, campaña por local (radio alrededor de cada punto de venta), y se cruza día a día con el tráfico del contador:<br>
-    · Inversión, alcance e impresiones por local y por día.<br>
-    · Tráfico de los locales con campaña vs. los locales sin campaña (control), contra 2025.<br>
-    · Costo por visita incremental: inversión ÷ (tráfico 2026 − tráfico esperado).<br>
-    · Primer test: Black Friday.
+  <div class="demo-banner"><span class="demo-ic">!</span><div><b>Datos de pauta de demostración.</b> La inversión, el alcance y las impresiones son ficticios, solo para ver cómo se va a cruzar la información. El tráfico y los tickets sí son reales: como en noviembre no hubo campañas geolocalizadas, las visitas incrementales negativas muestran cuánto le falta recuperar a cada local contra los locales sin pauta. Cuando estén activas las campañas de alcance geolocalizadas, esta solapa toma los datos de Meta por API.</div></div>
+  <h2>Resumen de la pauta geolocalizada <span class="demo-tag">DEMO</span></h2>
+  <p class="hint" id="pautaHint"></p>
+  <div class="kpis" id="pautaKpis"></div>
+  <h2>Locales con pauta vs. locales sin pauta</h2>
+  <p class="hint">Tráfico de cada semana contra la misma semana de 2025. Si la campaña funciona, la línea de los locales con pauta tiene que quedar por encima de la de los locales sin pauta mientras la campaña está activa. Abajo, la inversión de cada semana en el mismo eje de tiempo.</p>
+  <div class="card">
+    <div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Locales con pauta</span><span><i class="sw" style="background:var(--y25)"></i>Locales sin pauta (control)</span><span><i class="swb" style="background:var(--surface-2);border:1px solid var(--line)"></i>Semanas con campaña activa</span></div>
+    <div class="chart" id="pautaLine"></div>
+    <div class="legend" style="margin-top:14px"><span><i class="swb" style="background:var(--s1)"></i>Inversión semanal <span class="demo-tag">DEMO</span></span></div>
+    <div class="chart" id="pautaBars"></div>
   </div>
+  <h2>Resultado por local <span class="demo-tag">DEMO</span></h2>
+  <p class="hint">Visitas incrementales: tráfico real 2026 menos el tráfico esperado (lo que hubiera entrado si el local se movía igual que los locales sin pauta). El costo por visita incremental es inversión ÷ visitas incrementales.</p>
+  <div class="card scroll"><table id="pautaTable"></table></div>
 </section>
 
 <div class="foot" id="foot"></div>
@@ -440,9 +451,77 @@ function renderDow(){
     (i,j,v)=>`<b>${rowsL[i]}</b> · ${DOW[j]}<br>Tráfico 2026: ${fmtN(A[i][j].T26)}<br>2025: ${fmtN(A[i][j].T25)}<br>Variación: ${fmtP(v)}`);
 }
 
+
+// ---------- PAUTA (DEMO) ----------
+// Misma forma que va a devolver el Apps Script de Meta: una fila por día y por campaña geolocalizada.
+const PAUTA_DEMO = true;
+const PAUTA_LOCALES = {"Las Palmas":{camp:"AYRES | ALCANCE GEO | Las Palmas",inv:26000},"Caballito":{camp:"AYRES | ALCANCE GEO | Caballito",inv:21000},"Loyola":{camp:"AYRES | ALCANCE GEO | Loyola",inv:18000}};
+const CONTROL = ["Recoleta","Unicenter"];
+const PAUTA = (()=>{ // datos ficticios: campaña activa del 2/11 al 29/11
+  const out=[]; let seed=7; const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};
+  for(const d of DATA){ if(d.f<"2026-11-02") continue;
+    const dw=dParse(d.f).getDay();
+    for(const [loc,c] of Object.entries(PAUTA_LOCALES)){
+      const inv=Math.round(c.inv*(dw===0||dw===6?1.25:1)*(0.85+rnd()*0.3));
+      const cpm=2300+rnd()*500; const imp=Math.round(inv/cpm*1000); const alc=Math.round(imp/(2.2+rnd()*0.6));
+      out.push({f:d.f,local:loc,campana:c.camp,inv,imp,alc});}}
+  return out;})();
+function renderPauta(){
+  const days=periodDays(); const set=new Set(days.map(d=>d.f));
+  const P=PAUTA.filter(r=>set.has(r.f)); const locs=Object.keys(PAUTA_LOCALES);
+  const pDays=[...new Set(P.map(r=>r.f))].sort();
+  const box=["pautaKpis","pautaLine","pautaBars","pautaTable"];
+  if(!P.length){ box.forEach(id=>$(id).innerHTML=""); $("pautaHint").textContent="No hay pauta geolocalizada en el período elegido. Elegí Noviembre, Últimas 4 semanas o Todo."; return; }
+  $("pautaHint").innerHTML=`Campañas de alcance geolocalizadas activas del ${dShort(pDays[0])} al ${dShort(pDays[pDays.length-1])} en ${locs.join(", ")}. Locales de comparación (sin pauta): ${CONTROL.join(" y ")}.`;
+  const actDays=days.filter(d=>d.f>=pDays[0]&&d.f<=pDays[pDays.length-1]);
+  const inv=P.reduce((a,r)=>a+r.inv,0), imp=P.reduce((a,r)=>a+r.imp,0);
+  // alcance acumulado aproximado: máximo diario * factor (en real viene de la API sin duplicar)
+  const alc=Math.round(locs.reduce((a,l)=>a+P.filter(r=>r.local===l).reduce((s,r)=>s+r.alc,0)*0.35,0));
+  const aP=agg(actDays,locs), aC=agg(actDays,CONTROL);
+  const exp=aP.T25*(1+aC.dT); const inc=aP.T26-exp;
+  const fmt$=n=>"$ "+fmtN(n);
+  $("pautaKpis").innerHTML=`
+   <div class="kpi"><div class="k">Inversión <span class="demo-tag">DEMO</span></div><div class="v">${fmt$(inv)}</div><div class="c">${pDays.length} días · ${locs.length} campañas</div></div>
+   <div class="kpi"><div class="k">Alcance · Impresiones <span class="demo-tag">DEMO</span></div><div class="v">${fmtN(alc)}</div><div class="c">${fmtN(imp)} impresiones · frecuencia ${(imp/alc).toLocaleString("es-AR",{maximumFractionDigits:1})}</div></div>
+   <div class="kpi"><div class="k">Tráfico con pauta vs. sin pauta</div><div class="v" style="font-size:26px;margin-top:12px">${fmtD(aP.dT)} <span style="color:var(--text-3);font-size:16px">vs</span> ${fmtD(aC.dT)}</div><div class="c">variación vs. 2025, mismos días</div></div>
+   <div class="kpi"><div class="k">Visitas incrementales</div><div class="v">${inc>0?"+"+fmtN(inc):fmtN(inc)}</div><div class="c">${inc>0?"Costo por visita incremental: "+fmt$(inv/inc):"Sin efecto medible todavía"}</div></div>`;
+  // líneas semanales
+  const wk=weeks(days).filter(w=>w.days.length>=4);
+  const S=wk.map(w=>({lab:w.start,p:agg(w.days,locs).dT,c:agg(w.days,CONTROL).dT,inv:P.filter(r=>w.days.some(d=>d.f===r.f)).reduce((a,r)=>a+r.inv,0)}));
+  const W=1000,H=300,m={l:62,r:20,t:14,b:34};
+  const vals=S.flatMap(s=>[s.p,s.c]).filter(v=>!isNaN(v)); const lim=Math.max(0.1,...vals.map(Math.abs))*1.15;
+  const X=i=>m.l+(S.length===1?0.5:i/(S.length-1))*(W-m.l-m.r), Y=v=>H-m.b-(v+lim)/(2*lim)*(H-m.t-m.b);
+  let b=$("pautaLine"); b.innerHTML=""; let svg=el("svg",{viewBox:`0 0 ${W} ${H}`},b);
+  const cw=(W-m.l-m.r)/Math.max(1,S.length-1);
+  S.forEach((s,i)=>{ if(s.inv>0){const x0=Math.max(m.l,X(i)-cw/2),x1=Math.min(W-m.r,X(i)+cw/2); el("rect",{x:x0,y:m.t,width:x1-x0,height:H-m.t-m.b,fill:css("--surface-2")},svg);}});
+  for(const v of [-lim,-lim/2,0,lim/2,lim]){el("line",{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:css(v===0?"--text-3":"--grid")},svg);txt(svg,m.l-8,Y(v)+4,fmtP(v,0),"ax","end");}
+  S.forEach((s,i)=>txt(svg,X(i),H-m.b+20,dShort(s.lab),"ax","middle"));
+  const path=k=>S.map((s,i)=>isNaN(s[k])?"":`${i&&!isNaN(S[i-1][k])?"L":"M"}${X(i)} ${Y(s[k])}`).join(" ");
+  el("path",{d:path("c"),fill:"none",stroke:css("--y25"),"stroke-width":2},svg);
+  el("path",{d:path("p"),fill:"none",stroke:css("--s1"),"stroke-width":2},svg);
+  S.forEach((s,i)=>{ const hit=el("rect",{x:X(i)-cw/2,y:m.t,width:cw,height:H-m.t-m.b,fill:"transparent"},svg);
+    hit.onmousemove=e=>showTip(`<b>Semana del ${dShort(s.lab)}</b><br>Con pauta: ${fmtP(s.p)}<br>Sin pauta: ${fmtP(s.c)}<br>Inversión: ${s.inv?fmt$(s.inv)+" (demo)":"sin campaña"}`,e); hit.onmouseleave=hideTip;});
+  // barras de inversión
+  const H2=140,m2={l:62,r:20,t:8,b:10}; const mxI=Math.max(1,...S.map(s=>s.inv));
+  b=$("pautaBars"); b.innerHTML=""; svg=el("svg",{viewBox:`0 0 ${W} ${H2}`},b);
+  const Y2=v=>H2-m2.b-v/mxI*(H2-m2.t-m2.b); const bw=Math.min(40,cw*0.5);
+  [0,mxI/2,mxI].forEach(v=>{el("line",{x1:m.l,x2:W-m.r,y1:Y2(v),y2:Y2(v),stroke:css("--grid")},svg);txt(svg,m.l-8,Y2(v)+4,v?"$"+Math.round(v/1000)+"k":"0","ax","end");});
+  S.forEach((s,i)=>{ if(!s.inv) return; const y=Y2(s.inv); el("path",{d:`M${X(i)-bw/2} ${Y2(0)} V${y+4} Q${X(i)-bw/2} ${y} ${X(i)-bw/2+4} ${y} H${X(i)+bw/2-4} Q${X(i)+bw/2} ${y} ${X(i)+bw/2} ${y+4} V${Y2(0)} Z`,fill:css("--s1")},svg);
+    const hit=el("rect",{x:X(i)-cw/2,y:m2.t,width:cw,height:H2-m2.t-m2.b,fill:"transparent"},svg);
+    hit.onmousemove=e=>showTip(`<b>Semana del ${dShort(s.lab)}</b><br>Inversión: ${fmt$(s.inv)} (demo)`,e); hit.onmouseleave=hideTip;});
+  // tabla por local
+  let h=`<thead><tr><th>Local</th><th>Campaña</th><th>Inversión</th><th>Impresiones</th><th>Tráfico vs. 2025</th><th>Sin pauta vs. 2025</th><th>Visitas incrementales</th><th>Costo por visita incr.</th></tr></thead><tbody>`;
+  for(const l of locs){ const pr=P.filter(r=>r.local===l); const iv=pr.reduce((a,r)=>a+r.inv,0), im=pr.reduce((a,r)=>a+r.imp,0);
+    const a=agg(actDays,[l]); const ex=a.T25*(1+aC.dT); const ic=a.T26-ex;
+    const st= ic>0 ? ["✓","var(--up)","Suma visitas"] : ["!","var(--down)","Sin efecto todavía"];
+    h+=`<tr><td>${l}</td><td style="color:var(--text-2);font-size:12px">${PAUTA_LOCALES[l].camp}</td><td>${fmt$(iv)}</td><td>${fmtN(im)}</td><td>${fmtD(a.dT)}</td><td>${fmtD(aC.dT)}</td><td>${ic>0?"+":""}${fmtN(ic)}</td><td>${ic>0?fmt$(iv/ic):"–"}</td></tr>`;}
+  h+=`<tr class="total"><td>Total</td><td></td><td>${fmt$(inv)}</td><td>${fmtN(imp)}</td><td>${fmtD(aP.dT)}</td><td>${fmtD(aC.dT)}</td><td>${inc>0?"+":""}${fmtN(inc)}</td><td>${inc>0?fmt$(inv/inc):"–"}</td></tr></tbody>`;
+  $("pautaTable").innerHTML=h;
+}
+
 // ---------- render ----------
 function render(){
-  renderResumen(); renderScatter(); renderDecomp(); renderLine(); renderWeekHeat(); renderDow();
+  renderResumen(); renderScatter(); renderDecomp(); renderLine(); renderWeekHeat(); renderDow(); renderPauta();
 }
 chips("fPeriod",periods,"period",render);
 chips("fMetric",[{id:"traf",l:"Tráfico"},{id:"tick",l:"Tickets"},{id:"conv",l:"Conversión"}],"metric",renderLine);
