@@ -99,6 +99,9 @@ tr.total td{font-weight:500;border-top:1px solid var(--text-3)}
 .fresh{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-2);background:var(--surface-2);border-radius:16px;padding:6px 14px}
 .fresh b{color:var(--text);font-weight:500}
 .fresh .dot{width:8px;height:8px}
+.verdict{font-size:14.5px;line-height:1.6;margin:16px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
+.verdict b{font-weight:500}
+#cmpTable td:first-child{white-space:normal}
 .nodata{display:none;border:1px dashed var(--text-3);border-radius:10px;padding:22px 24px;margin:14px 0;color:var(--text-2);font-size:14px;line-height:1.6}
 .nodata b{color:var(--text);font-weight:500}
 body.empty-period section.tab{display:none!important}
@@ -181,6 +184,9 @@ body.empty-period .nodata{display:block}
     <h2>Resumen de la pauta geolocalizada</h2>
   <p class="hint" id="pautaHint"></p>
   <div class="kpis" id="pautaKpis"></div>
+  <h2>¿Entró más gente a los locales con pauta?</h2>
+  <p class="hint" id="cmpHint"></p>
+  <div class="card scroll"><table id="cmpTable"></table><p class="verdict" id="cmpVerdict"></p></div>
   <h2>Personas alcanzadas por local</h2>
   <p class="hint">Cuántas personas distintas vieron el anuncio dentro del radio de cada local desde que arrancó la campaña, y cuántas veces lo vio cada una en promedio.</p>
   <div class="card"><div class="chart" id="pautaReach"></div></div>
@@ -193,7 +199,7 @@ body.empty-period .nodata{display:block}
     <div class="chart" id="pautaBars"></div>
   </div>
   <h2>Resultado por local</h2>
-  <p class="hint">Visitas incrementales (desde que arrancó la campaña hasta el último día con tráfico): tráfico real 2026 menos el tráfico esperado (lo que hubiera entrado si el local se movía igual que los locales sin pauta). El costo por visita incremental es inversión ÷ visitas incrementales.</p>
+  <p class="hint">Personas que entraron a cada local desde que arrancó la campaña, contra los mismos días de 2025. "Visitas extra por la pauta": cuántas personas entraron de más (o de menos) comparado con lo que hubiera entrado si el local se movía igual que los locales sin pauta.</p>
   <div class="card scroll"><table id="pautaTable"></table></div>
 </section>
 
@@ -248,7 +254,7 @@ function agg(days, stores){
   const C0=mT25?mK25/mT25:0, C1=mT26?mK26/mT26:0;
   const efT = mK25 ? (mT26-mT25)*C0/mK25 : NaN;
   const efC = mK25 ? mT26*(C1-C0)/mK25 : NaN;
-  return {T25,T26,K25,K26,c25,c26,
+  return {T25,T26,K25,K26,c25,c26,mT25,mT26,
     dT: mT25? mT26/mT25-1 : NaN,
     dK: K25? K26/K25-1 : NaN,
     dC: c25? c26/c25-1 : NaN,
@@ -297,9 +303,9 @@ function renderResumen(){
   const days=periodDays(); const a=agg(days,STORES);
   const d0=days[0].f,d1=days[days.length-1].f;
   $("kpis").innerHTML=`
-   <div class="kpi"><div class="k">Tráfico</div><div class="v">${fmtN(a.T26)}</div><div class="c">${fmtD(a.dT)} vs. 2025 · ${fmtN(a.T25)}</div></div>
-   <div class="kpi"><div class="k">Tickets</div><div class="v">${fmtN(a.K26)}</div><div class="c">${fmtD(a.dK)} vs. 2025 · ${fmtN(a.K25)}</div></div>
-   <div class="kpi"><div class="k">Conversión</div><div class="v">${fmtP(a.c26)}</div><div class="c">${fmtD(a.dC)} vs. 2025 · ${fmtP(a.c25)}</div></div>
+   <div class="kpi"><div class="k">Tráfico 2026 · personas que entraron</div><div class="v">${fmtN(a.T26)}</div><div class="c">${fmtD(a.dT)} contra 2025 (${fmtN(a.T25)} en los mismos días)</div></div>
+   <div class="kpi"><div class="k">Tickets 2026 · ventas</div><div class="v">${fmtN(a.K26)}</div><div class="c">${fmtD(a.dK)} contra 2025 (${fmtN(a.K25)} en los mismos días)</div></div>
+   <div class="kpi"><div class="k">Conversión 2026 · tickets ÷ tráfico</div><div class="v">${fmtP(a.c26)}</div><div class="c">${fmtD(a.dC)} contra 2025 (${fmtP(a.c25)} en los mismos días)</div></div>
    <div class="kpi"><div class="k">Período</div><div class="v" style="font-size:22px;margin-top:14px">${dShort(d0)} – ${dShort(d1)}</div><div class="c">${days.length} días · 7 locales con contador</div></div>`;
   let h=`<thead><tr><th>Local</th><th>Tráfico 2026</th><th>vs. 2025</th><th>Tickets 2026</th><th>vs. 2025</th><th>Conversión 2026</th><th>2025</th><th>vs. 2025</th><th>Contador al</th><th>Diagnóstico</th></tr></thead><tbody>`;
   const rows=STORES.map(s=>({s,a:agg(days,[s])})).sort((x,y)=>(x.a.dT||0)-(y.a.dT||0));
@@ -497,13 +503,20 @@ function renderPauta(){
   const alc=locs.reduce((a,l)=>a+reachOf(l),0);
   const aP=agg(actDays,tlocs), aC=agg(actDays,CONTROL);
   const invT=P.filter(r=>tlocs.includes(r.local)&&r.f<=lastTraf).reduce((a,r)=>a+r.inv,0);
-  const exp=aP.T25*(1+aC.dT); const inc=aP.T26-exp;
+  const exp=aP.mT25*(1+aC.dT); const inc=aP.mT26-exp;
   const fmt$=n=>"$ "+fmtN(n);
   $("pautaKpis").innerHTML=`
    <div class="kpi"><div class="k">Personas alcanzadas</div><div class="v">${fmtN(alc)}</div><div class="c">suma de las ${locs.length} campañas, alcance acumulado al ${dShort(PAUTA_AL)} · ${fmt$(inv/alc*1000)} cada 1.000</div></div>
    <div class="kpi"><div class="k">Inversión</div><div class="v">${fmt$(inv)}</div><div class="c">${pDays.length} días · ${locs.length} campañas · ${fmtN(imp)} impresiones · frecuencia ${(imp/alc).toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})}</div></div>
-   <div class="kpi"><div class="k">Tráfico con pauta vs. sin pauta</div><div class="v" style="font-size:26px;margin-top:12px">${fmtD(aP.dT)} <span style="color:var(--text-3);font-size:16px">vs</span> ${fmtD(aC.dT)}</div><div class="c">variación vs. 2025, mismos días</div></div>
-   <div class="kpi"><div class="k">Visitas incrementales</div><div class="v">${inc>0?"+"+fmtN(inc):fmtN(inc)}</div><div class="c">${inc>0?"Costo por visita incremental: "+fmt$(invT/inc):"Sin efecto medible todavía"} · del ${dShort(pDays[0])} al ${dShort(lastTraf)}</div></div>`;
+   <div class="kpi"><div class="k">Visitas extra por la pauta</div><div class="v">${inc>0?"+"+fmtN(inc):fmtN(inc)}</div><div class="c">${inc>0?"personas que entraron de más a los locales con pauta · "+fmt$(invT/inc)+" por visita":"todavía no se ve que la pauta sume gente a los locales"} (del ${dShort(actDays[0].f)} al ${dShort(lastTraf)})</div></div>`;
+  { const d0=actDays[0], d1=actDays[actDays.length-1];
+    const r26=`${dShort(d0.f)} al ${dShort(d1.f)} de 2026`, r25=`${dShort(d0.f25)} al ${dShort(d1.f25)} de 2025`;
+    $("cmpHint").innerHTML=`Personas que entraron a los locales (contador) mientras la campaña estuvo activa, comparado con los mismos días del año pasado. Se compara cada día con el mismo día de la semana de 2025: <b>${r26}</b> contra <b>${r25}</b>.`;
+    const row=(lab,sub,a)=>`<tr><td>${lab}<br><span style="color:var(--text-3);font-size:11.5px">${sub}</span></td><td><b>${fmtN(a.mT26)}</b></td><td>${fmtN(a.mT25)}</td><td>${fmtN(a.mT26-a.mT25)}</td><td>${fmtD(a.dT)}</td></tr>`;
+    $("cmpTable").innerHTML=`<thead><tr><th></th><th>Entraron en 2026<br>(${dShort(d0.f)} al ${dShort(d1.f)})</th><th>Entraron en 2025<br>(mismos días)</th><th>Diferencia<br>(personas)</th><th>Variación</th></tr></thead><tbody>
+      ${row("Locales con pauta",tlocs.join(", "),aP)}${row("Locales sin pauta",CONTROL.join(", "),aC)}</tbody>`;
+    $("cmpVerdict").innerHTML = `Los locales sin pauta recibieron ${aC.dT>=0?"un":"un"} <b>${fmtP(Math.abs(aC.dT))} ${aC.dT>=0?"más":"menos"}</b> de gente que en 2025. Si los locales con pauta se hubieran movido igual, tendrían que haber entrado <b>${fmtN(exp)}</b> personas. Entraron <b>${fmtN(aP.mT26)}</b>: ${inc>=0?`<b style="color:var(--up)">${fmtN(inc)} personas más</b> de lo esperado, que es lo que se le atribuye a la pauta.`:`<b style="color:var(--down)">${fmtN(-inc)} personas menos</b> de lo esperado. Por ahora la pauta no muestra efecto en el tráfico.`}`;
+  }
   // alcance por local
   { const R=locs.map(l=>{const pr=P.filter(r=>r.local===l);const a=reachOf(l),im=pr.reduce((s,r)=>s+r.imp,0),iv=pr.reduce((s,r)=>s+r.inv,0);return {l,a,im,iv,f:im/a};});
     const W=1000,rowH=54,ml=140,mr=330,H=R.length*rowH+10; const mx=Math.max(...R.map(r=>r.a))*1.05;
@@ -542,14 +555,14 @@ function renderPauta(){
     const hit=el("rect",{x:X(i)-cw/2,y:m2.t,width:cw,height:H2-m2.t-m2.b,fill:"transparent"},svg);
     hit.onmousemove=e=>showTip(`<b>${daily?"":"Semana del "}${dShort(s.lab)}</b><br>Inversión: ${fmt$(s.inv)}`,e); hit.onmouseleave=hideTip;});
   // tabla por local
-  let h=`<thead><tr><th>Local</th><th>Inversión</th><th>Personas alcanzadas</th><th>Frecuencia</th><th>Tráfico vs. 2025</th><th>Sin pauta vs. 2025</th><th>Visitas incrementales</th><th>Costo por visita incr.</th></tr></thead><tbody>`;
+  let h=`<thead><tr><th>Local</th><th>Inversión</th><th>Alcance<br>(personas)</th><th>Frecuencia</th><th>Entraron<br>2026</th><th>Entraron 2025<br>(mismos días)</th><th>Variación</th><th>Visitas extra<br>por la pauta</th></tr></thead><tbody>`;
   for(const l of locs){ const pr=P.filter(r=>r.local===l); const iv=pr.reduce((a,r)=>a+r.inv,0), im=pr.reduce((a,r)=>a+r.imp,0), al=reachOf(l);
     const hasT=STORES.includes(l); const ivT=pr.filter(r=>r.f<=lastTraf).reduce((a,r)=>a+r.inv,0);
-    const a=hasT?agg(actDays,[l]):null; const ic=hasT?a.T26-a.T25*(1+aC.dT):NaN;
-    if(!hasT){ h+=`<tr><td>${l}<br><span style="color:var(--text-3);font-size:11px">${PAUTA_CAMP[l]}</span></td><td>${fmt$(iv)}</td><td>${fmtN(al)}</td><td>${(im/al).toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})}</td><td colspan="4" style="text-align:center;color:var(--text-3)">sin contador de tráfico en la planilla</td></tr>`; continue; }
+    const a=hasT?agg(actDays,[l]):null; const ic=hasT?a.mT26-a.mT25*(1+aC.dT):NaN;
+    if(!hasT){ h+=`<tr><td title="${PAUTA_CAMP[l]}">${l}</td><td>${fmt$(iv)}</td><td>${fmtN(al)}</td><td>${(im/al).toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})}</td><td colspan="4" style="text-align:center;color:var(--text-3)">sin contador de tráfico en la planilla</td></tr>`; continue; }
     const st= ic>0 ? ["✓","var(--up)","Suma visitas"] : ["!","var(--down)","Sin efecto todavía"];
-    h+=`<tr><td>${l}<br><span style="color:var(--text-3);font-size:11px">${PAUTA_CAMP[l]}</span></td><td>${fmt$(iv)}</td><td>${fmtN(al)}</td><td>${(im/al).toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})}</td><td>${fmtD(a.dT)}</td><td>${fmtD(aC.dT)}</td><td>${ic>0?"+":""}${fmtN(ic)}</td><td>${ic>0?fmt$(ivT/ic):"–"}</td></tr>`;}
-  h+=`<tr class="total"><td>Total</td><td>${fmt$(inv)}</td><td>${fmtN(alc)}</td><td>${(imp/alc).toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})}</td><td>${fmtD(aP.dT)}</td><td>${fmtD(aC.dT)}</td><td>${inc>0?"+":""}${fmtN(inc)}</td><td>${inc>0?fmt$(invT/inc):"–"}</td></tr></tbody>`;
+    h+=`<tr><td title="${PAUTA_CAMP[l]}">${l}</td><td>${fmt$(iv)}</td><td>${fmtN(al)}</td><td>${(im/al).toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})}</td><td>${fmtN(a.mT26)}</td><td>${fmtN(a.mT25)}</td><td>${fmtD(a.dT)}</td><td>${ic>0?"+":""}${fmtN(ic)}</td></tr>`;}
+  h+=`<tr class="total"><td>Total</td><td>${fmt$(inv)}</td><td>${fmtN(alc)}</td><td>${(imp/alc).toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})}</td><td>${fmtN(aP.mT26)}</td><td>${fmtN(aP.mT25)}</td><td>${fmtD(aP.dT)}</td><td>${inc>0?"+":""}${fmtN(inc)}</td></tr></tbody>`;
   $("pautaTable").innerHTML=h;
 }
 
