@@ -101,8 +101,13 @@ tr.total td{font-weight:500;border-top:1px solid var(--text-3)}
 .fresh .dot{width:8px;height:8px}
 .nodata{display:none;border:1px dashed var(--text-3);border-radius:10px;padding:22px 24px;margin:14px 0;color:var(--text-2);font-size:14px;line-height:1.6}
 .nodata b{color:var(--text);font-weight:500}
-body.empty-period section.tab{display:none!important}
-body.empty-period .nodata{display:block}
+body.empty-period section.tab:not(#t-pauta){display:none!important}
+body.empty-period:not(.tab-pauta) .nodata{display:block}
+.meta-banner{background:var(--surface-2);color:var(--text);border-color:var(--line)}
+:root[data-theme="dark"] .meta-banner{background:var(--surface-2);color:var(--text);border-color:var(--line)}
+.meta-banner .demo-ic{background:var(--s1);color:#fff}
+.freshs{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.freshs .fresh{margin-left:0}
 .cnt{display:inline-flex;align-items:center;gap:6px}
 .foot{margin-top:40px;font-size:11.5px;color:var(--text-3);line-height:1.6;border-top:1px solid var(--line);padding-top:14px}
 .scroll{overflow-x:auto}
@@ -123,7 +128,7 @@ body.empty-period .nodata{display:block}
 </nav>
 <div class="filters">
   <div class="fgroup"><span class="flabel">Período</span><div id="fPeriod" class="fgroup"></div></div>
-  <div class="fresh" id="fresh"></div>
+  <div class="freshs"><div class="fresh" id="freshMeta"></div><div class="fresh" id="fresh"></div></div>
 </div>
 <div class="nodata" id="noData"></div>
 
@@ -179,24 +184,27 @@ body.empty-period .nodata{display:block}
 
 <!-- PAUTA -->
 <section class="tab" id="t-pauta">
-  <div class="demo-banner"><span class="demo-ic">!</span><div><b>Datos de pauta de demostración.</b> La inversión, el alcance y las impresiones son ficticios, solo para ver cómo se va a cruzar la información. El tráfico y los tickets sí son reales: como en noviembre no hubo campañas geolocalizadas, las visitas incrementales negativas muestran cuánto le falta recuperar a cada local contra los locales sin pauta. Cuando estén activas las campañas de alcance geolocalizadas, esta solapa toma los datos de Meta por API.</div></div>
-  <h2>Resumen de la pauta geolocalizada <span class="demo-tag">DEMO</span></h2>
+  <div class="demo-banner meta-banner"><span class="demo-ic">i</span><div><b>Pauta real de Meta.</b> Solo las campañas de alcance con "Trafico al local" en el nombre (cuenta AYRES | Oficial). El alcance de cada campaña es el de Meta para todo el período, sin repetir personas. El cruce con el tráfico usa solo los días que tienen dato del contador de locales.</div></div>
+  <h2>Resumen de la pauta geolocalizada</h2>
   <p class="hint" id="pautaHint"></p>
   <div class="kpis" id="pautaKpis"></div>
-  <h2>Personas alcanzadas por local <span class="demo-tag">DEMO</span></h2>
-  <p class="hint">Cuántas personas distintas vieron el anuncio dentro del radio de cada local en el período, y cuántas veces lo vio cada una en promedio.</p>
+  <div id="pautaCross">
+  <h2>Personas alcanzadas por local</h2>
+  <p class="hint">Cuántas personas distintas vio el anuncio de cada local en el período, y cuántas veces lo vio cada una en promedio.</p>
   <div class="card"><div class="chart" id="pautaReach"></div></div>
+  <h2>Inversión por día</h2>
+  <p class="hint">Suma de las campañas por día. Las barras más claras son días que todavía no tienen dato de tráfico de locales.</p>
+  <div class="card"><div class="chart" id="pautaDaily"></div></div>
   <h2>Locales con pauta vs. locales sin pauta</h2>
-  <p class="hint">Tráfico de cada semana contra la misma semana de 2025. Si la campaña funciona, la línea de los locales con pauta tiene que quedar por encima de la de los locales sin pauta mientras la campaña está activa. Abajo, la inversión de cada semana en el mismo eje de tiempo.</p>
+  <p class="hint">Tráfico de cada semana contra la misma semana de 2025. Si la campaña funciona, la línea de los locales con pauta tiene que quedar por encima de la de los locales sin pauta.</p>
   <div class="card">
-    <div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Locales con pauta</span><span><i class="sw" style="background:var(--y25)"></i>Locales sin pauta (control)</span><span><i class="swb" style="background:var(--surface-2);border:1px solid var(--line)"></i>Semanas con campaña activa</span></div>
+    <div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Locales con pauta</span><span><i class="sw" style="background:var(--y25)"></i>Locales sin pauta (control)</span></div>
     <div class="chart" id="pautaLine"></div>
-    <div class="legend" style="margin-top:14px"><span><i class="swb" style="background:var(--s1)"></i>Inversión semanal <span class="demo-tag">DEMO</span></span></div>
-    <div class="chart" id="pautaBars"></div>
   </div>
-  <h2>Resultado por local <span class="demo-tag">DEMO</span></h2>
-  <p class="hint">Visitas incrementales: tráfico real 2026 menos el tráfico esperado (lo que hubiera entrado si el local se movía igual que los locales sin pauta). El costo por visita incremental es inversión ÷ visitas incrementales.</p>
+  <h2>Resultado por local</h2>
+  <p class="hint">Visitas incrementales: tráfico real 2026 menos el tráfico esperado (lo que hubiera entrado si el local se movía igual que los locales sin pauta).</p>
   <div class="card scroll"><table id="pautaTable"></table></div>
+  </div>
 </section>
 
 <div class="foot" id="foot"></div>
@@ -480,84 +488,99 @@ function renderDow(){
 }
 
 
-// ---------- PAUTA (DEMO) ----------
-// Misma forma que va a devolver el Apps Script de Meta: una fila por día y por campaña geolocalizada.
-const PAUTA_DEMO = true;
-const PAUTA_LOCALES = {"Las Palmas":{camp:"AYRES | ALCANCE GEO | Las Palmas",inv:26000,radio:2},"Caballito":{camp:"AYRES | ALCANCE GEO | Caballito",inv:21000,radio:1.5},"Loyola":{camp:"AYRES | ALCANCE GEO | Loyola",inv:18000,radio:2}};
-// El alcance no se suma día a día (una persona puede verlo varios días). Con datos reales se pide a la API el alcance de la campaña para todo el período.
-const reachOf=(rows)=>Math.round(rows.reduce((s,r)=>s+r.alc,0)*0.35);
+// ---------- PAUTA (META REAL) ----------
+// Pauta real de Meta: solo campañas con "Trafico al local" en el nombre (cuenta AYRES | Oficial).
+// META.filas: una fila por día y por campaña. META.campanas: totales del período completo; el alcance
+// viene de la API para todo el período (no se suma día a día, porque una persona puede verlo varios días).
+const META = {"desde":"2026-12-03","hasta":"2026-12-14","leido":"2026-12-15","cuenta":"AYRES | Oficial","campanas":{"Las Palmas":{"nombre":"202612 | Alcance | Las Palmas_Trafico al local","inv":291807,"alc":309001,"imp":889571},"Caballito":{"nombre":"202612 | Alcance | Caballito Trafico al local","inv":286298,"alc":490003,"imp":965567},"Loyola":{"nombre":"202612 | Alcance | Loyola Trafico al local","inv":291575,"alc":499999,"imp":965767},"La Plata":{"nombre":"202612 | Alcance | La Plata | Trafico al local","inv":290999,"alc":460778,"imp":980872}},"filas":[{"f":"2026-12-03","local":"Caballito","inv":11374,"alc":34477,"imp":36288},{"f":"2026-12-03","local":"La Plata","inv":12192,"alc":31385,"imp":33888},{"f":"2026-12-03","local":"Las Palmas","inv":10034,"alc":25396,"imp":27107},{"f":"2026-12-03","local":"Loyola","inv":15085,"alc":42545,"imp":46108},{"f":"2026-12-04","local":"Caballito","inv":25861,"alc":76993,"imp":81938},{"f":"2026-12-04","local":"La Plata","inv":26132,"alc":71320,"imp":77051},{"f":"2026-12-04","local":"Las Palmas","inv":29453,"alc":73543,"imp":74274},{"f":"2026-12-04","local":"Loyola","inv":22879,"alc":66777,"imp":68875},{"f":"2026-12-05","local":"Caballito","inv":22271,"alc":67776,"imp":72366},{"f":"2026-12-05","local":"La Plata","inv":20203,"alc":64443,"imp":67367},{"f":"2026-12-05","local":"Las Palmas","inv":20573,"alc":60722,"imp":62461},{"f":"2026-12-05","local":"Loyola","inv":23704,"alc":69144,"imp":73459},{"f":"2026-12-06","local":"Caballito","inv":29470,"alc":92551,"imp":96225},{"f":"2026-12-06","local":"La Plata","inv":28093,"alc":91219,"imp":96525},{"f":"2026-12-06","local":"Las Palmas","inv":28870,"alc":83478,"imp":88612},{"f":"2026-12-06","local":"Loyola","inv":31751,"alc":95789,"imp":103463},{"f":"2026-12-07","local":"Caballito","inv":26146,"alc":85713,"imp":89737},{"f":"2026-12-07","local":"La Plata","inv":26222,"alc":89665,"imp":93376},{"f":"2026-12-07","local":"Las Palmas","inv":24326,"alc":77196,"imp":77196},{"f":"2026-12-07","local":"Loyola","inv":25569,"alc":82800,"imp":87561},{"f":"2026-12-08","local":"Caballito","inv":24692,"alc":77968,"imp":87128},{"f":"2026-12-08","local":"La Plata","inv":24961,"alc":87010,"imp":90028},{"f":"2026-12-08","local":"Las Palmas","inv":26880,"alc":81067,"imp":88238},{"f":"2026-12-08","local":"Loyola","inv":23983,"alc":82659,"imp":84438},{"f":"2026-12-09","local":"Caballito","inv":24873,"alc":81925,"imp":86782},{"f":"2026-12-09","local":"La Plata","inv":22222,"alc":76915,"imp":79625},{"f":"2026-12-09","local":"Las Palmas","inv":24451,"alc":70488,"imp":76250},{"f":"2026-12-09","local":"Loyola","inv":20312,"alc":68497,"imp":70850},{"f":"2026-12-10","local":"Caballito","inv":23208,"alc":75186,"imp":78625},{"f":"2026-12-10","local":"La Plata","inv":24479,"alc":76877,"imp":82245},{"f":"2026-12-10","local":"Las Palmas","inv":24579,"alc":72192,"imp":73798},{"f":"2026-12-10","local":"Loyola","inv":24622,"alc":78140,"imp":82010},{"f":"2026-12-11","local":"Caballito","inv":21551,"alc":69957,"imp":71426},{"f":"2026-12-11","local":"La Plata","inv":23784,"alc":75977,"imp":79999},{"f":"2026-12-11","local":"Las Palmas","inv":22548,"alc":65573,"imp":69195},{"f":"2026-12-11","local":"Loyola","inv":23508,"alc":72259,"imp":76006},{"f":"2026-12-12","local":"Caballito","inv":25061,"alc":80537,"imp":83081},{"f":"2026-12-12","local":"La Plata","inv":25239,"alc":77757,"imp":83256},{"f":"2026-12-12","local":"Las Palmas","inv":23346,"alc":72372,"imp":73589},{"f":"2026-12-12","local":"Loyola","inv":25255,"alc":79393,"imp":83018},{"f":"2026-12-13","local":"Caballito","inv":27895,"alc":91684,"imp":97557},{"f":"2026-12-13","local":"La Plata","inv":28415,"alc":95709,"imp":101995},{"f":"2026-12-13","local":"Las Palmas","inv":28336,"alc":89564,"imp":92315},{"f":"2026-12-13","local":"Loyola","inv":26913,"alc":88630,"imp":93500},{"f":"2026-12-14","local":"Caballito","inv":23896,"alc":81679,"imp":84414},{"f":"2026-12-14","local":"La Plata","inv":29057,"alc":86024,"imp":95517},{"f":"2026-12-14","local":"Las Palmas","inv":28411,"alc":82770,"imp":86536},{"f":"2026-12-14","local":"Loyola","inv":27994,"alc":86493,"imp":96479}]};
+const PAUTA_LOCALES = Object.keys(META.campanas);
 const CONTROL = ["Recoleta","Unicenter"];
-const PAUTA = (()=>{ // datos ficticios: campaña activa del 2/11 al 29/11
-  const out=[]; let seed=7; const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};
-  for(const d of DATA){ if(d.f<"2026-11-02") continue;
-    const dw=dParse(d.f).getDay();
-    for(const [loc,c] of Object.entries(PAUTA_LOCALES)){
-      const inv=Math.round(c.inv*(dw===0||dw===6?1.25:1)*(0.85+rnd()*0.3));
-      const cpm=2300+rnd()*500; const imp=Math.round(inv/cpm*1000); const alc=Math.round(imp/(2.2+rnd()*0.6));
-      out.push({f:d.f,local:loc,campana:c.camp,inv,imp,alc});}}
-  return out;})();
+const fmt$=n=>"$ "+fmtN(n);
+const fmtX=n=>isFinite(n)?n.toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1}):"–";
+function metaRows(){
+  const F=META.filas;
+  if(state.period==="all") return F;
+  if(state.period==="mes") return F.filter(r=>r.f.startsWith(CUR_MONTH));
+  if(state.period==="l28"){ const d=dParse(META.hasta); d.setDate(d.getDate()-27); const s=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); return F.filter(r=>r.f>=s); }
+  return F.filter(r=>r.f.startsWith(state.period));
+}
+// alcance de un local en las filas elegidas: si cubren todo el período de la campaña, es el dato exacto de la API;
+// si no, se muestra el mayor alcance diario como piso (marcado como aproximado).
+function reachOf(l,rows){
+  const all=META.filas.filter(r=>r.local===l).length, pr=rows.filter(r=>r.local===l);
+  if(!pr.length) return {v:0,ok:true};
+  if(pr.length===all) return {v:META.campanas[l].alc,ok:true};
+  return {v:Math.max(...pr.map(r=>r.alc)),ok:false};
+}
 function renderPauta(){
-  const days=periodDays(); const set=new Set(days.map(d=>d.f));
-  const P=PAUTA.filter(r=>set.has(r.f)); const locs=Object.keys(PAUTA_LOCALES);
+  const P=metaRows(); const locs=PAUTA_LOCALES;
   const pDays=[...new Set(P.map(r=>r.f))].sort();
-  const box=["pautaKpis","pautaLine","pautaBars","pautaTable"];
-  if(!P.length){ box.forEach(id=>$(id).innerHTML=""); $("pautaHint").textContent="No hay pauta geolocalizada en el período elegido. Elegí Noviembre, Últimas 4 semanas o Todo."; return; }
-  $("pautaHint").innerHTML=`Campañas de alcance geolocalizadas activas del ${dShort(pDays[0])} al ${dShort(pDays[pDays.length-1])} en ${locs.join(", ")}. Locales de comparación (sin pauta): ${CONTROL.join(" y ")}.`;
-  const actDays=days.filter(d=>d.f>=pDays[0]&&d.f<=pDays[pDays.length-1]);
+  const box=["pautaKpis","pautaReach","pautaDaily","pautaLine","pautaTable"];
+  if(!P.length){ box.forEach(id=>$(id).innerHTML=""); $("pautaCross").style.display="none";
+    $("pautaHint").textContent=`No hay pauta de las campañas "Trafico al local" en el período elegido. Corren desde el ${fmtF(META.desde)}: elegí Este mes o Todo.`; return; }
+  $("pautaCross").style.display="";
   const inv=P.reduce((a,r)=>a+r.inv,0), imp=P.reduce((a,r)=>a+r.imp,0);
-  // alcance acumulado aproximado: máximo diario * factor (en real viene de la API sin duplicar)
-  const alc=locs.reduce((a,l)=>a+reachOf(P.filter(r=>r.local===l)),0);
-  const aP=agg(actDays,locs), aC=agg(actDays,CONTROL);
-  const exp=aP.T25*(1+aC.dT); const inc=aP.T26-exp;
-  const fmt$=n=>"$ "+fmtN(n);
+  const R=locs.map(l=>{const pr=P.filter(r=>r.local===l); const rc=reachOf(l,P); return {l,a:rc.v,ok:rc.ok,im:pr.reduce((s,r)=>s+r.imp,0),iv:pr.reduce((s,r)=>s+r.inv,0),cnt:STORES.includes(l)};});
+  const alc=R.reduce((s,r)=>s+r.a,0), allOk=R.every(r=>r.ok);
+  $("pautaHint").innerHTML=`Campañas "Trafico al local" del ${dShort(pDays[0])} al ${dShort(pDays[pDays.length-1])}: ${locs.join(", ")}. Datos de Meta al ${fmtF(META.hasta)}.`;
+  // cruce con tráfico: solo días que tienen contador y pauta
+  const tSet=new Set(DATA.map(d=>d.f)); const crossDays=DATA.filter(d=>pDays.includes(d.f));
+  const cLocs=locs.filter(l=>STORES.includes(l));
+  const aP=crossDays.length?agg(crossDays,cLocs):null, aC=crossDays.length?agg(crossDays,CONTROL):null;
+  const inc=aP?aP.T26-aP.T25*(1+aC.dT):NaN;
   $("pautaKpis").innerHTML=`
-   <div class="kpi"><div class="k">Personas alcanzadas <span class="demo-tag">DEMO</span></div><div class="v">${fmtN(alc)}</div><div class="c">personas distintas dentro de los radios · ${fmt$(inv/alc*1000)} cada 1.000</div></div>
-   <div class="kpi"><div class="k">Inversión <span class="demo-tag">DEMO</span></div><div class="v">${fmt$(inv)}</div><div class="c">${pDays.length} días · ${locs.length} campañas · ${fmtN(imp)} impresiones · frecuencia ${(imp/alc).toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})}</div></div>
-   <div class="kpi"><div class="k">Tráfico con pauta vs. sin pauta</div><div class="v" style="font-size:26px;margin-top:12px">${fmtD(aP.dT)} <span style="color:var(--text-3);font-size:16px">vs</span> ${fmtD(aC.dT)}</div><div class="c">variación vs. 2025, mismos días</div></div>
-   <div class="kpi"><div class="k">Visitas incrementales</div><div class="v">${inc>0?"+"+fmtN(inc):fmtN(inc)}</div><div class="c">${inc>0?"Costo por visita incremental: "+fmt$(inv/inc):"Sin efecto medible todavía"}</div></div>`;
+   <div class="kpi"><div class="k">Personas alcanzadas</div><div class="v">${allOk?"":"≥ "}${fmtN(alc)}</div><div class="c">suma de las ${locs.length} campañas · ${fmt$(inv/alc*1000)} cada 1.000</div></div>
+   <div class="kpi"><div class="k">Inversión</div><div class="v">${fmt$(inv)}</div><div class="c">${pDays.length} días · ${locs.length} campañas · ${fmtN(imp)} impresiones · frecuencia ${fmtX(imp/alc)}</div></div>
+   <div class="kpi"><div class="k">Tráfico con pauta vs. sin pauta</div>${aP?`<div class="v" style="font-size:26px;margin-top:12px">${fmtD(aP.dT)} <span style="color:var(--text-3);font-size:16px">vs</span> ${fmtD(aC.dT)}</div><div class="c">variación vs. 2025, mismos días</div>`:`<div class="v" style="font-size:22px;margin-top:14px">Sin tráfico todavía</div><div class="c">el contador llega al ${fmtF(LAST_ALL)}</div>`}</div>
+   <div class="kpi"><div class="k">Visitas incrementales</div>${aP?`<div class="v">${inc>0?"+"+fmtN(inc):fmtN(inc)}</div><div class="c">${inc>0?"Costo por visita incremental: "+fmt$(inv/inc):"Sin efecto medible todavía"}</div>`:`<div class="v" style="font-size:22px;margin-top:14px">–</div><div class="c">se calcula cuando haya tráfico de los días con pauta</div>`}</div>`;
   // alcance por local
-  { const R=locs.map(l=>{const pr=P.filter(r=>r.local===l);const a=reachOf(pr),im=pr.reduce((s,r)=>s+r.imp,0),iv=pr.reduce((s,r)=>s+r.inv,0);return {l,a,im,iv,f:im/a,rad:PAUTA_LOCALES[l].radio};});
-    const W=1000,rowH=54,ml=140,mr=330,H=R.length*rowH+10; const mx=Math.max(...R.map(r=>r.a))*1.05;
+  { const W=1000,rowH=54,ml=140,mr=360,H=R.length*rowH+10; const mx=Math.max(...R.map(r=>r.a))*1.05;
     const b=$("pautaReach"); b.innerHTML=""; const svg=el("svg",{viewBox:`0 0 ${W} ${H}`},b);
     R.forEach((r,i)=>{const y=i*rowH+10; const w=Math.max(2,(W-ml-mr)*r.a/mx);
-      txt(svg,ml-14,y+20,r.l,"lbl","end"); txt(svg,ml-14,y+36,"radio "+String(r.rad).replace(".",",")+" km","lbl2","end");
+      txt(svg,ml-14,y+20,r.l,"lbl","end"); txt(svg,ml-14,y+36,r.cnt?"con contador":"sin contador","lbl2","end");
       el("path",{d:`M${ml} ${y+8} H${ml+w-4} Q${ml+w} ${y+8} ${ml+w} ${y+12} V${y+28} Q${ml+w} ${y+32} ${ml+w-4} ${y+32} H${ml} Z`,fill:css("--s1")},svg);
-      txt(svg,ml+w+10,y+25,fmtN(r.a)+" personas","lbl","start",{"font-weight":"500"});
-      txt(svg,W-mr+150,y+25,"frecuencia "+r.f.toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})+" · "+fmt$(r.iv/r.a*1000)+" c/1.000","lbl2","start");
+      txt(svg,ml+w+10,y+25,(r.ok?"":"≥ ")+fmtN(r.a)+" personas","lbl","start",{"font-weight":"500"});
+      txt(svg,W-mr+170,y+25,"frecuencia "+fmtX(r.im/r.a)+" · "+fmt$(r.iv/r.a*1000)+" c/1.000","lbl2","start");
       const hit=el("rect",{x:0,y,width:W,height:rowH,fill:"transparent"},svg);
-      hit.onmousemove=e=>showTip(`<b>${r.l}</b> · radio ${String(r.rad).replace(".",",")} km<br>Personas alcanzadas: ${fmtN(r.a)}<br>Impresiones: ${fmtN(r.im)}<br>Frecuencia: ${r.f.toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})} veces por persona<br>Costo cada 1.000 personas: ${fmt$(r.iv/r.a*1000)}<br><span style="opacity:.7">Datos demo</span>`,e); hit.onmouseleave=hideTip;});
+      hit.onmousemove=e=>showTip(`<b>${r.l}</b><br>Personas alcanzadas: ${r.ok?"":"al menos "}${fmtN(r.a)}<br>Impresiones: ${fmtN(r.im)}<br>Frecuencia: ${fmtX(r.im/r.a)} veces por persona<br>Inversión: ${fmt$(r.iv)}<br>Costo cada 1.000 personas: ${fmt$(r.iv/r.a*1000)}`,e); hit.onmouseleave=hideTip;});
   }
-  // líneas semanales
-  const wk=weeks(days).filter(w=>w.days.length>=4);
-  const S=wk.map(w=>({lab:w.start,p:agg(w.days,locs).dT,c:agg(w.days,CONTROL).dT,inv:P.filter(r=>w.days.some(d=>d.f===r.f)).reduce((a,r)=>a+r.inv,0)}));
-  const W=1000,H=300,m={l:62,r:20,t:14,b:34};
-  const vals=S.flatMap(s=>[s.p,s.c]).filter(v=>!isNaN(v)); const lim=Math.max(0.1,...vals.map(Math.abs))*1.15;
-  const X=i=>m.l+(S.length===1?0.5:i/(S.length-1))*(W-m.l-m.r), Y=v=>H-m.b-(v+lim)/(2*lim)*(H-m.t-m.b);
-  let b=$("pautaLine"); b.innerHTML=""; let svg=el("svg",{viewBox:`0 0 ${W} ${H}`},b);
-  const cw=(W-m.l-m.r)/Math.max(1,S.length-1);
-  S.forEach((s,i)=>{ if(s.inv>0){const x0=Math.max(m.l,X(i)-cw/2),x1=Math.min(W-m.r,X(i)+cw/2); el("rect",{x:x0,y:m.t,width:x1-x0,height:H-m.t-m.b,fill:css("--surface-2")},svg);}});
-  for(const v of [-lim,-lim/2,0,lim/2,lim]){el("line",{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:css(v===0?"--text-3":"--grid")},svg);txt(svg,m.l-8,Y(v)+4,fmtP(v,0),"ax","end");}
-  S.forEach((s,i)=>txt(svg,X(i),H-m.b+20,dShort(s.lab),"ax","middle"));
-  const path=k=>S.map((s,i)=>isNaN(s[k])?"":`${i&&!isNaN(S[i-1][k])?"L":"M"}${X(i)} ${Y(s[k])}`).join(" ");
-  el("path",{d:path("c"),fill:"none",stroke:css("--y25"),"stroke-width":2},svg);
-  el("path",{d:path("p"),fill:"none",stroke:css("--s1"),"stroke-width":2},svg);
-  S.forEach((s,i)=>{ const hit=el("rect",{x:X(i)-cw/2,y:m.t,width:cw,height:H-m.t-m.b,fill:"transparent"},svg);
-    hit.onmousemove=e=>showTip(`<b>Semana del ${dShort(s.lab)}</b><br>Con pauta: ${fmtP(s.p)}<br>Sin pauta: ${fmtP(s.c)}<br>Inversión: ${s.inv?fmt$(s.inv)+" (demo)":"sin campaña"}`,e); hit.onmouseleave=hideTip;});
-  // barras de inversión
-  const H2=140,m2={l:62,r:20,t:8,b:10}; const mxI=Math.max(1,...S.map(s=>s.inv));
-  b=$("pautaBars"); b.innerHTML=""; svg=el("svg",{viewBox:`0 0 ${W} ${H2}`},b);
-  const Y2=v=>H2-m2.b-v/mxI*(H2-m2.t-m2.b); const bw=Math.min(40,cw*0.5);
-  [0,mxI/2,mxI].forEach(v=>{el("line",{x1:m.l,x2:W-m.r,y1:Y2(v),y2:Y2(v),stroke:css("--grid")},svg);txt(svg,m.l-8,Y2(v)+4,v?"$"+Math.round(v/1000)+"k":"0","ax","end");});
-  S.forEach((s,i)=>{ if(!s.inv) return; const y=Y2(s.inv); el("path",{d:`M${X(i)-bw/2} ${Y2(0)} V${y+4} Q${X(i)-bw/2} ${y} ${X(i)-bw/2+4} ${y} H${X(i)+bw/2-4} Q${X(i)+bw/2} ${y} ${X(i)+bw/2} ${y+4} V${Y2(0)} Z`,fill:css("--s1")},svg);
-    const hit=el("rect",{x:X(i)-cw/2,y:m2.t,width:cw,height:H2-m2.t-m2.b,fill:"transparent"},svg);
-    hit.onmousemove=e=>showTip(`<b>Semana del ${dShort(s.lab)}</b><br>Inversión: ${fmt$(s.inv)} (demo)`,e); hit.onmouseleave=hideTip;});
+  // inversión diaria (Meta)
+  { const D=pDays.map(f=>{const pr=P.filter(r=>r.f===f);return {f,inv:pr.reduce((a,r)=>a+r.inv,0),alc:pr.reduce((a,r)=>a+r.alc,0),cnt:tSet.has(f)};});
+    const W=1000,H=180,m={l:62,r:20,t:10,b:30}; const mx=Math.max(1,...D.map(d=>d.inv))*1.1;
+    const cw=(W-m.l-m.r)/D.length, bw=Math.min(34,cw*0.6); const X=i=>m.l+cw*(i+0.5), Y=v=>H-m.b-v/mx*(H-m.t-m.b);
+    const b=$("pautaDaily"); b.innerHTML=""; const svg=el("svg",{viewBox:`0 0 ${W} ${H}`},b);
+    [0,mx/2,mx].forEach(v=>{el("line",{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:css("--grid")},svg);txt(svg,m.l-8,Y(v)+4,v?"$"+Math.round(v/1000)+"k":"0","ax","end");});
+    D.forEach((d,i)=>{const y=Y(d.inv); el("path",{d:`M${X(i)-bw/2} ${Y(0)} V${y+4} Q${X(i)-bw/2} ${y} ${X(i)-bw/2+4} ${y} H${X(i)+bw/2-4} Q${X(i)+bw/2} ${y} ${X(i)+bw/2} ${y+4} V${Y(0)} Z`,fill:css("--s1"),opacity:d.cnt?1:0.55},svg);
+      if(D.length<=31) txt(svg,X(i),H-m.b+18,dShort(d.f),"ax","middle");
+      const hit=el("rect",{x:X(i)-cw/2,y:m.t,width:cw,height:H-m.t-m.b,fill:"transparent"},svg);
+      hit.onmousemove=e=>showTip(`<b>${dShort(d.f)}</b><br>Inversión: ${fmt$(d.inv)}<br>Alcance del día (4 campañas): ${fmtN(d.alc)}<br>${d.cnt?"Con dato de tráfico":"Sin dato de tráfico todavía"}`,e); hit.onmouseleave=hideTip;});
+  }
+  // cruce semanal con tráfico (solo semanas con contador)
+  { const wk=weeks(crossDays).filter(w=>w.days.length>=4);
+    const b=$("pautaLine"); b.innerHTML="";
+    if(!wk.length){ b.innerHTML=`<div class="empty">Todavía no hay tráfico de locales para los días con pauta: el contador llega al ${fmtF(LAST_ALL)} y la pauta arranca el ${fmtF(META.desde)}. Cuando Ayres mande el Excel de diciembre, acá aparece la comparación semana a semana entre los locales con pauta (${cLocs.join(", ")}) y los locales sin pauta (${CONTROL.join(" y ")}).</div>`; }
+    else { const S=wk.map(w=>({lab:w.start,p:agg(w.days,cLocs).dT,c:agg(w.days,CONTROL).dT,inv:P.filter(r=>w.days.some(d=>d.f===r.f)).reduce((a,r)=>a+r.inv,0)}));
+      const W=1000,H=300,m={l:62,r:20,t:14,b:34};
+      const vals=S.flatMap(s=>[s.p,s.c]).filter(v=>!isNaN(v)); const lim=Math.max(0.1,...vals.map(Math.abs))*1.15;
+      const X=i=>m.l+(S.length===1?0.5:i/(S.length-1))*(W-m.l-m.r), Y=v=>H-m.b-(v+lim)/(2*lim)*(H-m.t-m.b);
+      const svg=el("svg",{viewBox:`0 0 ${W} ${H}`},b); const cw=(W-m.l-m.r)/Math.max(1,S.length-1);
+      for(const v of [-lim,-lim/2,0,lim/2,lim]){el("line",{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:css(v===0?"--text-3":"--grid")},svg);txt(svg,m.l-8,Y(v)+4,fmtP(v,0),"ax","end");}
+      S.forEach((s,i)=>txt(svg,X(i),H-m.b+20,dShort(s.lab),"ax","middle"));
+      const path=k=>S.map((s,i)=>isNaN(s[k])?"":`${i&&!isNaN(S[i-1][k])?"L":"M"}${X(i)} ${Y(s[k])}`).join(" ");
+      el("path",{d:path("c"),fill:"none",stroke:css("--y25"),"stroke-width":2},svg);
+      el("path",{d:path("p"),fill:"none",stroke:css("--s1"),"stroke-width":2},svg);
+      S.forEach((s,i)=>{ const hit=el("rect",{x:X(i)-cw/2,y:m.t,width:cw,height:H-m.t-m.b,fill:"transparent"},svg);
+        hit.onmousemove=e=>showTip(`<b>Semana del ${dShort(s.lab)}</b><br>Con pauta: ${fmtP(s.p)}<br>Sin pauta: ${fmtP(s.c)}<br>Inversión: ${fmt$(s.inv)}`,e); hit.onmouseleave=hideTip;});
+    }
+  }
   // tabla por local
-  let h=`<thead><tr><th>Local</th><th>Inversión</th><th>Personas alcanzadas</th><th>Frecuencia</th><th>Impresiones</th><th>Tráfico vs. 2025</th><th>Sin pauta vs. 2025</th><th>Visitas incrementales</th><th>Costo por visita incr.</th></tr></thead><tbody>`;
-  for(const l of locs){ const pr=P.filter(r=>r.local===l); const iv=pr.reduce((a,r)=>a+r.inv,0), im=pr.reduce((a,r)=>a+r.imp,0), al=reachOf(pr);
-    const a=agg(actDays,[l]); const ex=a.T25*(1+aC.dT); const ic=a.T26-ex;
-    const st= ic>0 ? ["✓","var(--up)","Suma visitas"] : ["!","var(--down)","Sin efecto todavía"];
-    h+=`<tr><td>${l}<br><span style="color:var(--text-3);font-size:11px">${PAUTA_LOCALES[l].camp}</span></td><td>${fmt$(iv)}</td><td>${fmtN(al)}</td><td>${(im/al).toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})}</td><td>${fmtN(im)}</td><td>${fmtD(a.dT)}</td><td>${fmtD(aC.dT)}</td><td>${ic>0?"+":""}${fmtN(ic)}</td><td>${ic>0?fmt$(iv/ic):"–"}</td></tr>`;}
-  h+=`<tr class="total"><td>Total</td><td>${fmt$(inv)}</td><td>${fmtN(alc)}</td><td>${(imp/alc).toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})}</td><td>${fmtN(imp)}</td><td>${fmtD(aP.dT)}</td><td>${fmtD(aC.dT)}</td><td>${inc>0?"+":""}${fmtN(inc)}</td><td>${inc>0?fmt$(inv/inc):"–"}</td></tr></tbody>`;
+  let h=`<thead><tr><th>Local</th><th>Inversión</th><th>Personas alcanzadas</th><th>Frecuencia</th><th>Impresiones</th><th>Costo c/1.000 personas</th><th>Tráfico vs. 2025</th><th>Sin pauta vs. 2025</th><th>Visitas incrementales</th></tr></thead><tbody>`;
+  for(const r of R){ let tr="<td>–</td><td>–</td><td>–</td>";
+    if(!r.cnt) tr=`<td colspan="3" style="color:var(--text-3)">sin contador de tráfico</td>`;
+    else if(aP){ const a=agg(crossDays,[r.l]); const ic=a.T26-a.T25*(1+aC.dT); tr=`<td>${fmtD(a.dT)}</td><td>${fmtD(aC.dT)}</td><td>${ic>0?"+":""}${fmtN(ic)}</td>`; }
+    else tr=`<td colspan="3" style="color:var(--text-3)">sin tráfico de los días con pauta</td>`;
+    h+=`<tr><td>${r.l}<br><span style="color:var(--text-3);font-size:11px">${META.campanas[r.l].nombre}</span></td><td>${fmt$(r.iv)}</td><td>${r.ok?"":"≥ "}${fmtN(r.a)}</td><td>${fmtX(r.im/r.a)}</td><td>${fmtN(r.im)}</td><td>${fmt$(r.iv/r.a*1000)}</td>${tr}</tr>`;}
+  h+=`<tr class="total"><td>Total</td><td>${fmt$(inv)}</td><td>${allOk?"":"≥ "}${fmtN(alc)}</td><td>${fmtX(imp/alc)}</td><td>${fmtN(imp)}</td><td>${fmt$(inv/alc*1000)}</td>${aP?`<td>${fmtD(aP.dT)}</td><td>${fmtD(aC.dT)}</td><td>${inc>0?"+":""}${fmtN(inc)}</td>`:"<td></td><td></td><td></td>"}</tr></tbody>`;
   $("pautaTable").innerHTML=h;
 }
 
@@ -565,12 +588,13 @@ function renderPauta(){
 function render(){
   const days=periodDays();
   document.body.classList.toggle("empty-period",!days.length);
+  renderPauta();
   if(!days.length){
     const m=MESES_L[+CUR_MONTH.slice(5,7)-1];
-    $("noData").innerHTML=`<b>${m} todavía no tiene datos de tráfico.</b> El Excel del contador de locales llega hasta el ${fmtF(LAST_ALL)}. Cuando se cargue el mes en curso, esta vista se completa sola y pasa a ser la vista por defecto. Mientras tanto, elegí otro período.`;
+    $("noData").innerHTML=`<b>${m} todavía no tiene datos de tráfico.</b> El Excel del contador de locales llega hasta el ${fmtF(LAST_ALL)}. Cuando se cargue el mes en curso, esta vista se completa sola y pasa a ser la vista por defecto. La pauta de Meta de este mes está en la solapa Pauta vs. tráfico.`;
     return;
   }
-  renderResumen(); renderScatter(); renderDecomp(); renderLine(); renderWeekHeat(); renderDow(); renderPauta();
+  renderResumen(); renderScatter(); renderDecomp(); renderLine(); renderWeekHeat(); renderDow();
 }
 chips("fPeriod",periods,"period",render);
 chips("fMetric",[{id:"traf",l:"Tráfico"},{id:"tick",l:"Tickets"},{id:"conv",l:"Conversión"}],"metric",renderLine);
@@ -580,6 +604,7 @@ $("fStore").onchange=e=>{state.store=e.target.value;renderLine();};
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
   document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("on",s.id==="t-"+b.dataset.t));
+  document.body.classList.toggle("tab-pauta",b.dataset.t==="pauta");
 });
 // tema: claro por defecto
 const themeBtn=$("themeBtn");
@@ -587,6 +612,7 @@ function setTheme(t){document.documentElement.dataset.theme=t;themeBtn.textConte
 themeBtn.onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
 let saved="light";try{saved=localStorage.getItem("ayres-theme")||"light";}catch(e){}
 $("updated").textContent="Datos al "+dShort(ALL_END)+" · actualizado "+UPDATED;
+{ const n=daysBetween(META.hasta,TODAY); $("freshMeta").innerHTML=`<span class="dot" style="background:${freshCol(n)}"></span>Pauta de Meta actualizada al <b>${fmtF(META.hasta)}</b> · ${haceTxt(n)}`; }
 { const n=daysBetween(LAST_ALL,TODAY); $("fresh").innerHTML=`<span class="dot" style="background:${freshCol(n)}"></span>Tráfico de locales actualizado al <b>${fmtF(LAST_ALL)}</b> · ${haceTxt(n)}`; }
 $("foot").innerHTML=`Tráfico: contador de cada local (Recoleta y Cabildo cuentan salidas; el resto, entradas). Tickets: ERP, comprobantes A, B y X con importe, sin notas de crédito ni cambios. Conversión = tickets ÷ tráfico, solo en días con contador. Cada día de 2026 se compara con el mismo día de la semana de 2025 (364 días antes). Las variaciones de tráfico comparan solo días con contador en los dos años.`;
 setTheme(saved);
