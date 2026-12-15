@@ -102,6 +102,10 @@ tr.total td{font-weight:500;border-top:1px solid var(--text-3)}
 .verdict{font-size:14.5px;line-height:1.6;margin:16px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
 .verdict b{font-weight:500}
 #cmpTable td:first-child{white-space:normal}
+.guide{background:var(--surface-2);border-radius:10px;padding:14px 20px;margin-top:14px;font-size:13.5px;line-height:1.5}
+.guide summary{cursor:pointer;font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-2)}
+.guide-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 28px;margin-top:12px;color:var(--text-2)}
+.guide-grid b{display:block;color:var(--text);font-weight:500;margin-bottom:2px}
 .nodata{display:none;border:1px dashed var(--text-3);border-radius:10px;padding:22px 24px;margin:14px 0;color:var(--text-2);font-size:14px;line-height:1.6}
 .nodata b{color:var(--text);font-weight:500}
 body.empty-period section.tab{display:none!important}
@@ -121,7 +125,7 @@ body.empty-period .nodata{display:block}
   <button data-t="diag">Diagnóstico por local</button>
   <button data-t="evol">Evolución</button>
   <button data-t="dow">Día de semana</button>
-  <button data-t="pauta">Pauta vs. tráfico</button>
+  <button data-t="pauta">Publicidad vs. locales</button>
 </nav>
 <div class="filters">
   <div class="fgroup"><span class="flabel">Período</span><div id="fPeriod" class="fgroup"></div></div>
@@ -131,24 +135,34 @@ body.empty-period .nodata{display:block}
 
 <!-- RESUMEN -->
 <section class="tab on" id="t-resumen">
+  <details class="guide" open><summary>Cómo leer este tablero</summary>
+    <div class="guide-grid">
+      <div><b>Tráfico</b>Cuántas personas entraron al local. Lo cuenta el contador de la puerta.</div>
+      <div><b>Tickets</b>Cuántas ventas se hicieron. Cada compra es un ticket.</div>
+      <div><b>Conversión</b>De cada 100 personas que entran, cuántas compran. Ejemplo: 11% = 11 de cada 100.</div>
+      <div><b>Contra 2025</b>Siempre comparamos con los mismos días del año pasado, día de semana contra día de semana (un sábado contra un sábado).</div>
+      <div><b>Colores</b><span style="color:var(--up)">▲ verde</span>: mejor que 2025. <span style="color:var(--down)">▼ rojo</span>: peor que 2025. <span style="color:var(--flat)">■ gris</span>: casi igual.</div>
+      <div><b>Período</b>Los botones de arriba cambian las fechas de todo el tablero.</div>
+    </div>
+  </details>
   <div class="kpis" id="kpis"></div>
-  <h2>Semáforo por local</h2>
-  <p class="hint">Cada local contra el mismo período de 2025 (mismo día de la semana). El diagnóstico separa si el problema es que entra menos gente (pauta) o que se le vende peor a la que entra (local).</p>
+  <h2>Cómo viene cada local</h2>
+  <p class="hint">Cada local comparado con los mismos días de 2025. La última columna dice qué le pasa: si entra menos gente (se puede ayudar con publicidad) o si entra la gente pero compra menos (hay que mirar qué pasa adentro del local).</p>
   <div class="card scroll"><table id="semaforo"></table></div>
-  <h2>Alertas</h2>
-  <p class="hint">Se calculan solas con las últimas 4 semanas del período elegido.</p>
+  <h2>Avisos</h2>
+  <p class="hint">Se arman solos mirando las últimas 4 semanas del período elegido.</p>
   <div class="card"><ul class="alerts" id="alerts"></ul></div>
 </section>
 
 <!-- DIAGNOSTICO -->
 <section class="tab" id="t-diag">
-  <h2>Tráfico vs. conversión</h2>
-  <p class="hint">Cada punto es un local. Hacia la derecha entra más gente que en 2025; hacia arriba convierte mejor. El cuadrante dice dónde poner el foco.</p>
+  <h2>¿Qué le pasa a cada local?</h2>
+  <p class="hint">Cada punto es un local. Cuanto más a la derecha, más gente entró que en 2025. Cuanto más arriba, más compra la gente que entra. El recuadro en el que cae dice qué conviene hacer.</p>
   <div class="card"><div class="chart" id="scatter"></div></div>
-  <h2>¿De dónde viene la variación de tickets?</h2>
-  <p class="hint">La variación de tickets vs. 2025 separada en dos partes: cuánto se explica porque cambió la cantidad de gente que entró, y cuánto porque cambió la conversión. Solo días con contador en los dos años.</p>
+  <h2>¿Por qué vendió más o menos cada local?</h2>
+  <p class="hint">La raya negra es cuánto cambiaron las ventas contra 2025. Las barras la separan en dos causas: azul, porque entró más o menos gente; naranja, porque la gente que entró compró más o menos.</p>
   <div class="card">
-    <div class="legend"><span><i class="swb" style="background:var(--s1)"></i>Efecto tráfico</span><span><i class="swb" style="background:var(--s2)"></i>Efecto conversión</span><span><i class="sw" style="background:var(--text);height:2px"></i>Variación total de tickets</span></div>
+    <div class="legend"><span><i class="swb" style="background:var(--s1)"></i>Por la cantidad de gente que entró</span><span><i class="swb" style="background:var(--s2)"></i>Porque compraron más o menos</span><span><i class="sw" style="background:var(--text);height:2px"></i>Cambio total en ventas</span></div>
     <div class="chart" id="decomp"></div>
   </div>
 </section>
@@ -161,45 +175,45 @@ body.empty-period .nodata{display:block}
     <div class="fgroup"><span class="flabel">Vista</span><div id="fGran" class="fgroup"></div></div>
   </div>
   <div class="card">
-    <div class="legend"><span><i class="sw" style="background:var(--y26)"></i>2026</span><span><i class="sw" style="background:var(--y25)"></i>2025 (fecha equivalente)</span></div>
+    <div class="legend"><span><i class="sw" style="background:var(--y26)"></i>2026</span><span><i class="sw" style="background:var(--y25)"></i>2025 (mismos días del año pasado)</span></div>
     <div class="chart" id="line"></div>
   </div>
-  <h2>Variación semanal por local</h2>
-  <p class="hint">Tráfico contra el mismo período de 2025 (por día si el período es corto, por semana si es largo). Rojo: entró menos gente. Azul: entró más. Solo semanas con al menos 4 días en el período.</p>
+  <h2>Semana a semana: ¿entró más o menos gente que en 2025?</h2>
+  <p class="hint">Cada cuadrito es una semana de un local. Rojo: entró menos gente que la misma semana de 2025. Azul: entró más. Cuanto más fuerte el color, más grande la diferencia.</p>
   <div class="card scroll"><div class="chart" id="weekheat"></div></div>
 </section>
 
 <!-- DIA DE SEMANA -->
 <section class="tab" id="t-dow">
-  <h2>Conversión por día de la semana · 2026</h2>
-  <p class="hint">Qué día se le vende mejor a la gente que entra. Más intenso, más conversión. Vacío: el local no abre ese día.</p>
+  <h2>¿Qué día se vende mejor? · 2026</h2>
+  <p class="hint">De cada 100 personas que entran, cuántas compran, según el día de la semana. Más oscuro, más compran. Vacío: el local no abre ese día.</p>
   <div class="card scroll"><div class="chart" id="dowConv"></div></div>
-  <h2>Tráfico por día de la semana · vs. 2025</h2>
-  <p class="hint">Qué días se perdió o se ganó gente. Sirve para decidir en qué días pautar alrededor de cada local.</p>
+  <h2>¿Qué días entra más o menos gente que en 2025?</h2>
+  <p class="hint">Rojo: ese día de la semana entra menos gente que el año pasado. Azul: entra más. Sirve para decidir qué días reforzar la publicidad de cada local.</p>
   <div class="card scroll"><div class="chart" id="dowTraf"></div></div>
 </section>
 
 <!-- PAUTA -->
 <section class="tab" id="t-pauta">
-    <h2>Resumen de la pauta geolocalizada</h2>
+    <h2>Publicidad alrededor de los locales</h2>
   <p class="hint" id="pautaHint"></p>
   <div class="kpis" id="pautaKpis"></div>
-  <h2>¿Entró más gente a los locales con pauta?</h2>
+  <h2>¿Entró más gente a los locales con publicidad?</h2>
   <p class="hint" id="cmpHint"></p>
   <div class="card scroll"><table id="cmpTable"></table><p class="verdict" id="cmpVerdict"></p></div>
-  <h2>Personas alcanzadas por local</h2>
-  <p class="hint">Cuántas personas distintas vieron el anuncio dentro del radio de cada local desde que arrancó la campaña, y cuántas veces lo vio cada una en promedio.</p>
+  <h2>¿A cuánta gente le llegó el anuncio de cada local?</h2>
+  <p class="hint">Personas distintas que vieron el anuncio en la zona de cada local desde que arrancó la campaña, cuántas veces lo vio cada una en promedio y cuánto costó llegar a cada 1.000 personas.</p>
   <div class="card"><div class="chart" id="pautaReach"></div></div>
-  <h2>Locales con pauta vs. locales sin pauta</h2>
-  <p class="hint">Tráfico contra el mismo período de 2025 (por día si el período es corto, por semana si es largo). Si la campaña funciona, la línea de los locales con pauta tiene que quedar por encima de la de los locales sin pauta mientras la campaña está activa. Abajo, la inversión de cada semana en el mismo eje de tiempo.</p>
+  <h2>Día a día: locales con publicidad vs. sin publicidad</h2>
+  <p class="hint">Cuánta gente más o menos entró que en los mismos días de 2025 (0% = igual que el año pasado). Si la publicidad funciona, la línea azul tiene que quedar por encima de la gris mientras la campaña está activa (zona sombreada). Abajo, cuánto se invirtió cada día.</p>
   <div class="card">
-    <div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Locales con pauta</span><span><i class="sw" style="background:var(--y25)"></i>Locales sin pauta (control)</span><span><i class="swb" style="background:var(--surface-2);border:1px solid var(--line)"></i>Campaña activa</span></div>
+    <div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Locales con publicidad</span><span><i class="sw" style="background:var(--y25)"></i>Locales sin publicidad</span><span><i class="swb" style="background:var(--surface-2);border:1px solid var(--line)"></i>Campaña activa</span></div>
     <div class="chart" id="pautaLine"></div>
     <div class="legend" style="margin-top:14px"><span><i class="swb" style="background:var(--s1)"></i>Inversión</span></div>
     <div class="chart" id="pautaBars"></div>
   </div>
   <h2>Resultado por local</h2>
-  <p class="hint">Personas que entraron a cada local desde que arrancó la campaña, contra los mismos días de 2025. "Visitas extra por la pauta": cuántas personas entraron de más (o de menos) comparado con lo que hubiera entrado si el local se movía igual que los locales sin pauta.</p>
+  <p class="hint">Para cada local: cuánto se invirtió, a cuánta gente le llegó el anuncio y cuántas personas entraron, contra los mismos días de 2025. "Visitas extra": cuántas personas entraron de más (o de menos) de lo esperado si el local se movía igual que los locales sin publicidad.</p>
   <div class="card scroll"><table id="pautaTable"></table></div>
 </section>
 
@@ -263,11 +277,11 @@ function agg(days, stores){
 function diagnose(a){
   const th=0.03;
   if(isNaN(a.dT)||isNaN(a.dC)) return {t:"Sin datos",ic:"?",col:"var(--flat)"};
-  if(a.dT<-th && a.dC<-th) return {t:"Cae tráfico y conversión",ic:"✕",col:"var(--down)"};
-  if(a.dT<-th) return {t:"Entra menos gente · foco pauta",ic:"!",col:"var(--down)"};
-  if(a.dC<-th) return {t:"Entra gente, no compra · foco local",ic:"!",col:"var(--down)"};
-  if(a.dT>th || a.dC>th) return {t:"Crece",ic:"✓",col:"var(--up)"};
-  return {t:"Estable",ic:"■",col:"var(--flat)"};
+  if(a.dT<-th && a.dC<-th) return {t:"Entra menos gente y compra menos",ic:"✕",col:"var(--down)"};
+  if(a.dT<-th) return {t:"Entra menos gente → sirve la publicidad",ic:"!",col:"var(--down)"};
+  if(a.dC<-th) return {t:"Entra gente pero compra menos → revisar el local",ic:"!",col:"var(--down)"};
+  if(a.dT>th || a.dC>th) return {t:"Mejor que 2025",ic:"✓",col:"var(--up)"};
+  return {t:"Igual que 2025",ic:"■",col:"var(--flat)"};
 }
 
 // ---------- estado ----------
@@ -303,11 +317,11 @@ function renderResumen(){
   const days=periodDays(); const a=agg(days,STORES);
   const d0=days[0].f,d1=days[days.length-1].f;
   $("kpis").innerHTML=`
-   <div class="kpi"><div class="k">Tráfico 2026 · personas que entraron</div><div class="v">${fmtN(a.T26)}</div><div class="c">${fmtD(a.dT)} contra 2025 (${fmtN(a.T25)} en los mismos días)</div></div>
-   <div class="kpi"><div class="k">Tickets 2026 · ventas</div><div class="v">${fmtN(a.K26)}</div><div class="c">${fmtD(a.dK)} contra 2025 (${fmtN(a.K25)} en los mismos días)</div></div>
-   <div class="kpi"><div class="k">Conversión 2026 · tickets ÷ tráfico</div><div class="v">${fmtP(a.c26)}</div><div class="c">${fmtD(a.dC)} contra 2025 (${fmtP(a.c25)} en los mismos días)</div></div>
-   <div class="kpi"><div class="k">Período</div><div class="v" style="font-size:22px;margin-top:14px">${dShort(d0)} – ${dShort(d1)}</div><div class="c">${days.length} días · 7 locales con contador</div></div>`;
-  let h=`<thead><tr><th>Local</th><th>Tráfico 2026</th><th>vs. 2025</th><th>Tickets 2026</th><th>vs. 2025</th><th>Conversión 2026</th><th>2025</th><th>vs. 2025</th><th>Contador al</th><th>Diagnóstico</th></tr></thead><tbody>`;
+   <div class="kpi"><div class="k">Personas que entraron · 2026</div><div class="v">${fmtN(a.T26)}</div><div class="c">${fmtD(a.dT)} contra 2025 (${fmtN(a.T25)} en los mismos días)</div></div>
+   <div class="kpi"><div class="k">Ventas (tickets) · 2026</div><div class="v">${fmtN(a.K26)}</div><div class="c">${fmtD(a.dK)} contra 2025 (${fmtN(a.K25)} en los mismos días)</div></div>
+   <div class="kpi"><div class="k">Conversión · 2026</div><div class="v">${fmtP(a.c26)}</div><div class="c" style="margin-bottom:4px">compran ${Math.round(a.c26*100)} de cada 100 personas que entran</div><div class="c">${fmtD(a.dC)} contra 2025 (${fmtP(a.c25)} en los mismos días)</div></div>
+   <div class="kpi"><div class="k">Período que estás viendo</div><div class="v" style="font-size:22px;margin-top:14px">${dShort(d0)} – ${dShort(d1)}</div><div class="c">${days.length} días · 7 locales con contador</div></div>`;
+  let h=`<thead><tr><th>Local</th><th>Personas que<br>entraron 2026</th><th>Cambio<br>vs. 2025</th><th>Ventas<br>2026</th><th>Cambio<br>vs. 2025</th><th>Compran de<br>cada 100 · 2026</th><th>Ídem<br>2025</th><th>Cambio<br>vs. 2025</th><th>Datos<br>hasta</th><th>Qué le pasa</th></tr></thead><tbody>`;
   const rows=STORES.map(s=>({s,a:agg(days,[s])})).sort((x,y)=>(x.a.dT||0)-(y.a.dT||0));
   for(const {s,a:b} of rows){const dg=diagnose(b);
     h+=`<tr><td>${s}${SALIDAS[s]?' <span style="color:var(--text-3);font-size:11px">(salidas)</span>':''}${b.miss?` <span title="Días con ventas pero sin dato de contador" style="color:var(--text-3);font-size:11px">· ${b.miss} días sin contador</span>`:''}</td>
@@ -329,11 +343,11 @@ function renderAlerts(days){
   for(const s of STORES){
     const a=agg(last,[s]);
     let streak=0; for(let i=wk.length-1;i>=0;i--){const x=agg(wk[i].days,[s]); if(x.dT<-0.03) streak++; else break;}
-    if(streak>=2) items.push({sev:2,s,t:`<b>${s}</b>: ${streak} semanas seguidas con menos tráfico que 2025 (${fmtD(a.dT)} en las últimas 4 semanas). Candidato a campaña de alcance geolocalizada.`});
-    else if(a.dT<-0.05) items.push({sev:1,s,t:`<b>${s}</b>: el tráfico de las últimas 4 semanas está ${fmtD(a.dT)} vs. 2025.`});
-    if(a.dC<-0.08) items.push({sev:2,s,t:`<b>${s}</b>: la conversión cayó ${fmtD(a.dC)} (${fmtP(a.c25)} → ${fmtP(a.c26)}). Entra gente pero compra menos: revisar el local (stock, equipo, vidriera).`});
-    if(a.dT>0.08 && a.dC>=-0.03) items.push({sev:0,s,t:`<b>${s}</b>: viene bien, tráfico ${fmtD(a.dT)} y conversión ${fmtD(a.dC)} vs. 2025.`});
-    if(a.miss>=3) items.push({sev:1,s,t:`<b>${s}</b>: ${a.miss} días con ventas pero sin dato de contador. Revisar el contador; esos días no cuentan para la conversión.`});
+    if(streak>=2) items.push({sev:2,s,t:`<b>${s}</b>: ${streak} semanas seguidas con menos gente que en 2025 (${fmtD(a.dT)} en las últimas 4 semanas). Conviene publicidad alrededor del local.`});
+    else if(a.dT<-0.05) items.push({sev:1,s,t:`<b>${s}</b>: en las últimas 4 semanas entró menos gente que en 2025 (${fmtD(a.dT)}).`});
+    if(a.dC<-0.08) items.push({sev:2,s,t:`<b>${s}</b>: compra menos la gente que entra: antes compraban ${Math.round(a.c25*100)} de cada 100, ahora ${Math.round(a.c26*100)}. Revisar el local (stock, equipo, vidriera).`});
+    if(a.dT>0.08 && a.dC>=-0.03) items.push({sev:0,s,t:`<b>${s}</b>: viene bien: entra más gente que en 2025 (${fmtD(a.dT)}) y compra igual o más.`});
+    if(a.miss>=3) items.push({sev:1,s,t:`<b>${s}</b>: ${a.miss} días con ventas pero sin dato del contador de la puerta. Revisar el contador.`});
   }
   items.sort((x,y)=>y.sev-x.sev);
   const ic={2:["!","var(--down)"],1:["i","#b07a00"],0:["✓","var(--up)"]};
@@ -349,17 +363,17 @@ function renderScatter(){
   const X=v=>m.l+(v+mx)/(2*mx)*(W-m.l-m.r), Y=v=>H-m.b-(v+my)/(2*my)*(H-m.t-m.b);
   const svg=el("svg",{viewBox:`0 0 ${W} ${H}`},box);
   // cuadrantes
-  const q=[[X(0),m.t,W-m.r-X(0),Y(0)-m.t,"Crece: más gente y vende mejor","end","start"],
-           [m.l,m.t,X(0)-m.l,Y(0)-m.t,"Entra menos gente, pero convierte mejor → foco pauta","start","start"],
-           [X(0),Y(0),W-m.r-X(0),H-m.b-Y(0),"Entra más gente, pero no compra → foco local","end","end"],
-           [m.l,Y(0),X(0)-m.l,H-m.b-Y(0),"Cae todo: pauta + local","start","end"]];
+  const q=[[X(0),m.t,W-m.r-X(0),Y(0)-m.t,"Bien: entra más gente y compra más","end","start"],
+           [m.l,m.t,X(0)-m.l,Y(0)-m.t,"Entra menos gente, pero compra más → sirve la publicidad","start","start"],
+           [X(0),Y(0),W-m.r-X(0),H-m.b-Y(0),"Entra más gente, pero compra menos → revisar el local","end","end"],
+           [m.l,Y(0),X(0)-m.l,H-m.b-Y(0),"Entra menos y compra menos → publicidad + local","start","end"]];
   q.forEach(([x,y,w,h,l,ha,va],i)=>{ if(i===3) el("rect",{x,y,width:w,height:h,fill:css("--down"),opacity:.05},svg);
     txt(svg, ha==="end"?x+w-10:x+10, va==="start"?y+18:y+h-10, l,"lbl2",ha);});
   // ejes
   for(const v of [-mx,-mx/2,0,mx/2,mx]){ el("line",{x1:X(v),x2:X(v),y1:m.t,y2:H-m.b,stroke:css(v===0?"--text-3":"--grid"),"stroke-width":v===0?1:1},svg); txt(svg,X(v),H-m.b+18,fmtP(v,0),"ax","middle");}
   for(const v of [-my,-my/2,0,my/2,my]){ el("line",{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:css(v===0?"--text-3":"--grid"),"stroke-width":1},svg); txt(svg,m.l-8,Y(v)+4,fmtP(v,0),"ax","end");}
-  txt(svg,(m.l+W-m.r)/2,H-8,"Variación de tráfico vs. 2025 →","ax","middle");
-  const yl=txt(svg,16,(m.t+H-m.b)/2,"Variación de conversión vs. 2025 →","ax","middle"); yl.setAttribute("transform",`rotate(-90 16 ${(m.t+H-m.b)/2})`);
+  txt(svg,(m.l+W-m.r)/2,H-8,"Gente que entró, comparado con 2025 →","ax","middle");
+  const yl=txt(svg,16,(m.t+H-m.b)/2,"Cuánto compra la gente que entra, vs. 2025 →","ax","middle"); yl.setAttribute("transform",`rotate(-90 16 ${(m.t+H-m.b)/2})`);
   const placed=pts.map(p=>({x:X(p.a.dT)-9,y:Y(p.a.dC)-9,w:18,h:18}));
   const hitBox=(b)=>placed.some(o=>b.x<o.x+o.w&&b.x+b.w>o.x&&b.y<o.y+o.h&&b.y+b.h>o.y);
   for(const p of pts){
@@ -393,7 +407,7 @@ function renderDecomp(){
     if(!isNaN(tot)){ el("line",{x1:X(tot),x2:X(tot),y1:y+rowH/2-bh-5,y2:y+rowH/2+bh+5,stroke:css("--text"),"stroke-width":2},svg);
       txt(svg,W-m.r+8,y+rowH/2+4,(tot>0?"+":"")+fmtP(tot),"lbl","start");}
     const hit=el("rect",{x:0,y,width:W,height:rowH,fill:"transparent"},svg);
-    hit.onmousemove=e=>showTip(`<b>${r.s}</b><br>Efecto tráfico: ${fmtP(r.a.efT)}<br>Efecto conversión: ${fmtP(r.a.efC)}<br>Variación de tickets: ${fmtP(tot)}<br><span style="opacity:.7">Días comparables con contador</span>`,e);
+    hit.onmousemove=e=>showTip(`<b>${r.s}</b><br>Por la gente que entró: ${fmtP(r.a.efT)}<br>Porque compraron más o menos: ${fmtP(r.a.efC)}<br>Cambio total en ventas: ${fmtP(tot)}<br><span style="opacity:.7">Días comparables con contador</span>`,e);
     hit.onmouseleave=hideTip;
   });
 }
@@ -496,7 +510,7 @@ function renderPauta(){
   const pDays=[...new Set(P.map(r=>r.f))].sort();
   const box=["pautaKpis","pautaLine","pautaBars","pautaTable"];
   if(!P.length){ box.forEach(id=>$(id).innerHTML=""); $("pautaHint").textContent="No hay pauta geolocalizada en el período elegido. Las campañas arrancaron el 3/12: elegí Este mes o Todo."; return; }
-  $("pautaHint").innerHTML=`Campañas de alcance geolocalizadas activas desde el ${dShort(pDays[0])} en ${locs.join(", ")}. Datos de Meta al ${dShort(PAUTA_AL)}; tráfico de locales al ${dShort(ALL_END)}. Locales de comparación (sin pauta): ${CONTROL.join(", ")}.${locs.some(l=>!STORES.includes(l))?" La Plata no tiene contador en la planilla: se muestra la pauta pero no se cruza con tráfico.":""}`;
+  $("pautaHint").innerHTML=`Anuncios que se muestran a la gente que vive o pasa cerca de cada local, activos desde el ${dShort(pDays[0])} en ${locs.join(", ")}. Datos de Meta (Facebook e Instagram) al ${dShort(PAUTA_AL)}; gente en los locales al ${dShort(ALL_END)}. Locales sin publicidad, que usamos para comparar: ${CONTROL.join(", ")}.${locs.some(l=>!STORES.includes(l))?" La Plata no tiene contador de gente en la planilla: se muestra la publicidad, pero no se puede comparar con quién entró.":""}`;
   const actDays=days.filter(d=>d.f>=pDays[0]);
   const inv=P.reduce((a,r)=>a+r.inv,0), imp=P.reduce((a,r)=>a+r.imp,0);
   // alcance acumulado aproximado: máximo diario * factor (en real viene de la API sin duplicar)
@@ -506,16 +520,16 @@ function renderPauta(){
   const exp=aP.mT25*(1+aC.dT); const inc=aP.mT26-exp;
   const fmt$=n=>"$ "+fmtN(n);
   $("pautaKpis").innerHTML=`
-   <div class="kpi"><div class="k">Personas alcanzadas</div><div class="v">${fmtN(alc)}</div><div class="c">suma de las ${locs.length} campañas, alcance acumulado al ${dShort(PAUTA_AL)} · ${fmt$(inv/alc*1000)} cada 1.000</div></div>
-   <div class="kpi"><div class="k">Inversión</div><div class="v">${fmt$(inv)}</div><div class="c">${pDays.length} días · ${locs.length} campañas · ${fmtN(imp)} impresiones · frecuencia ${(imp/alc).toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})}</div></div>
-   <div class="kpi"><div class="k">Visitas extra por la pauta</div><div class="v">${inc>0?"+"+fmtN(inc):fmtN(inc)}</div><div class="c">${inc>0?"personas que entraron de más a los locales con pauta · "+fmt$(invT/inc)+" por visita":"todavía no se ve que la pauta sume gente a los locales"} (del ${dShort(actDays[0].f)} al ${dShort(lastTraf)})</div></div>`;
+   <div class="kpi"><div class="k">Personas alcanzadas</div><div class="v">${fmtN(alc)}</div><div class="c">personas distintas que vieron el anuncio cerca de los locales (al ${dShort(PAUTA_AL)}). Llegar a cada 1.000 personas costó ${fmt$(inv/alc*1000)}</div></div>
+   <div class="kpi"><div class="k">Inversión en publicidad</div><div class="v">${fmt$(inv)}</div><div class="c">${pDays.length} días · ${locs.length} campañas · cada persona vio el anuncio ${(imp/alc).toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})} veces en promedio</div></div>
+   <div class="kpi"><div class="k">Visitas extra por la publicidad</div><div class="v">${inc>0?"+"+fmtN(inc):fmtN(inc)}</div><div class="c">${inc>0?"personas que entraron de más a los locales con publicidad · "+fmt$(invT/inc)+" por visita":"todavía no se ve que la publicidad sume gente a los locales"} (del ${dShort(actDays[0].f)} al ${dShort(lastTraf)})</div></div>`;
   { const d0=actDays[0], d1=actDays[actDays.length-1];
     const r26=`${dShort(d0.f)} al ${dShort(d1.f)} de 2026`, r25=`${dShort(d0.f25)} al ${dShort(d1.f25)} de 2025`;
     $("cmpHint").innerHTML=`Personas que entraron a los locales (contador) mientras la campaña estuvo activa, comparado con los mismos días del año pasado. Se compara cada día con el mismo día de la semana de 2025: <b>${r26}</b> contra <b>${r25}</b>.`;
     const row=(lab,sub,a)=>`<tr><td>${lab}<br><span style="color:var(--text-3);font-size:11.5px">${sub}</span></td><td><b>${fmtN(a.mT26)}</b></td><td>${fmtN(a.mT25)}</td><td>${fmtN(a.mT26-a.mT25)}</td><td>${fmtD(a.dT)}</td></tr>`;
     $("cmpTable").innerHTML=`<thead><tr><th></th><th>Entraron en 2026<br>(${dShort(d0.f)} al ${dShort(d1.f)})</th><th>Entraron en 2025<br>(mismos días)</th><th>Diferencia<br>(personas)</th><th>Variación</th></tr></thead><tbody>
-      ${row("Locales con pauta",tlocs.join(", "),aP)}${row("Locales sin pauta",CONTROL.join(", "),aC)}</tbody>`;
-    $("cmpVerdict").innerHTML = `Los locales sin pauta recibieron ${aC.dT>=0?"un":"un"} <b>${fmtP(Math.abs(aC.dT))} ${aC.dT>=0?"más":"menos"}</b> de gente que en 2025. Si los locales con pauta se hubieran movido igual, tendrían que haber entrado <b>${fmtN(exp)}</b> personas. Entraron <b>${fmtN(aP.mT26)}</b>: ${inc>=0?`<b style="color:var(--up)">${fmtN(inc)} personas más</b> de lo esperado, que es lo que se le atribuye a la pauta.`:`<b style="color:var(--down)">${fmtN(-inc)} personas menos</b> de lo esperado. Por ahora la pauta no muestra efecto en el tráfico.`}`;
+      ${row("Locales con publicidad",tlocs.join(", "),aP)}${row("Locales sin publicidad",CONTROL.join(", "),aC)}</tbody>`;
+    $("cmpVerdict").innerHTML = `Los locales sin publicidad recibieron ${aC.dT>=0?"un":"un"} <b>${fmtP(Math.abs(aC.dT))} ${aC.dT>=0?"más":"menos"}</b> de gente que en 2025. Si los locales con publicidad se hubieran movido igual, tendrían que haber entrado <b>${fmtN(exp)}</b> personas. Entraron <b>${fmtN(aP.mT26)}</b>: ${inc>=0?`<b style="color:var(--up)">${fmtN(inc)} personas más</b> de lo esperado, que es lo que se le atribuye a la publicidad.`:`<b style="color:var(--down)">${fmtN(-inc)} personas menos</b> de lo esperado. Por ahora la publicidad no muestra efecto en la cantidad de gente que entra.`}`;
   }
   // alcance por local
   { const R=locs.map(l=>{const pr=P.filter(r=>r.local===l);const a=reachOf(l),im=pr.reduce((s,r)=>s+r.imp,0),iv=pr.reduce((s,r)=>s+r.inv,0);return {l,a,im,iv,f:im/a};});
@@ -525,7 +539,7 @@ function renderPauta(){
       txt(svg,ml-14,y+25,r.l,"lbl","end");
       el("path",{d:`M${ml} ${y+8} H${ml+w-4} Q${ml+w} ${y+8} ${ml+w} ${y+12} V${y+28} Q${ml+w} ${y+32} ${ml+w-4} ${y+32} H${ml} Z`,fill:css("--s1")},svg);
       txt(svg,ml+w+10,y+25,fmtN(r.a)+" personas","lbl","start",{"font-weight":"500"});
-      txt(svg,W-mr+150,y+25,"frecuencia "+r.f.toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})+" · "+fmt$(r.iv/r.a*1000)+" c/1.000","lbl2","start");
+      txt(svg,W-mr+150,y+25,"lo vieron "+r.f.toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})+" veces c/u · "+fmt$(r.iv/r.a*1000)+" cada 1.000 personas","lbl2","start");
       const hit=el("rect",{x:0,y,width:W,height:rowH,fill:"transparent"},svg);
       hit.onmousemove=e=>showTip(`<b>${r.l}</b><br>Personas alcanzadas: ${fmtN(r.a)}<br>Impresiones: ${fmtN(r.im)}<br>Frecuencia: ${r.f.toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})} veces por persona<br>Costo cada 1.000 personas: ${fmt$(r.iv/r.a*1000)}<br><span style="opacity:.7">Meta al ${dShort(PAUTA_AL)}</span>`,e); hit.onmouseleave=hideTip;});
   }
@@ -555,7 +569,7 @@ function renderPauta(){
     const hit=el("rect",{x:X(i)-cw/2,y:m2.t,width:cw,height:H2-m2.t-m2.b,fill:"transparent"},svg);
     hit.onmousemove=e=>showTip(`<b>${daily?"":"Semana del "}${dShort(s.lab)}</b><br>Inversión: ${fmt$(s.inv)}`,e); hit.onmouseleave=hideTip;});
   // tabla por local
-  let h=`<thead><tr><th>Local</th><th>Inversión</th><th>Alcance<br>(personas)</th><th>Frecuencia</th><th>Entraron<br>2026</th><th>Entraron 2025<br>(mismos días)</th><th>Variación</th><th>Visitas extra<br>por la pauta</th></tr></thead><tbody>`;
+  let h=`<thead><tr><th>Local</th><th>Inversión</th><th>Personas que<br>vieron el anuncio</th><th>Veces que lo vio<br>cada una</th><th>Entraron<br>2026</th><th>Entraron 2025<br>(mismos días)</th><th>Variación</th><th>Visitas extra<br>por la publicidad</th></tr></thead><tbody>`;
   for(const l of locs){ const pr=P.filter(r=>r.local===l); const iv=pr.reduce((a,r)=>a+r.inv,0), im=pr.reduce((a,r)=>a+r.imp,0), al=reachOf(l);
     const hasT=STORES.includes(l); const ivT=pr.filter(r=>r.f<=lastTraf).reduce((a,r)=>a+r.inv,0);
     const a=hasT?agg(actDays,[l]):null; const ic=hasT?a.mT26-a.mT25*(1+aC.dT):NaN;
