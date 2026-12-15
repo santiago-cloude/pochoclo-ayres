@@ -64,6 +64,8 @@ h2{font-weight:400;font-size:13px;letter-spacing:.2em;text-transform:uppercase;m
 table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
 th{font-weight:400;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 th:first-child,td:first-child,#semaforo th:last-child,#semaforo td:last-child{text-align:left}
+#semaforo td:last-child{white-space:normal;min-width:170px}
+#semaforo .diag{display:inline-flex;line-height:1.3}
 td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 tr:last-child td{border-bottom:0}
 tr.total td{font-weight:500;border-top:1px solid var(--text-3)}
@@ -94,6 +96,14 @@ tr.total td{font-weight:500;border-top:1px solid var(--text-3)}
 .demo-ic{flex:0 0 22px;height:22px;border-radius:50%;background:#fbb315;color:#191919;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px}
 .demo-tag{display:inline-block;font-size:10px;letter-spacing:.12em;background:#fbb315;color:#191919;border-radius:4px;padding:2px 6px;margin-left:6px;vertical-align:middle;font-weight:500}
 .empty{color:var(--text-2);font-size:14px;padding:20px 0}
+.fresh{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-2);background:var(--surface-2);border-radius:16px;padding:6px 14px}
+.fresh b{color:var(--text);font-weight:500}
+.fresh .dot{width:8px;height:8px}
+.nodata{display:none;border:1px dashed var(--text-3);border-radius:10px;padding:22px 24px;margin:14px 0;color:var(--text-2);font-size:14px;line-height:1.6}
+.nodata b{color:var(--text);font-weight:500}
+body.empty-period section.tab{display:none!important}
+body.empty-period .nodata{display:block}
+.cnt{display:inline-flex;align-items:center;gap:6px}
 .foot{margin-top:40px;font-size:11.5px;color:var(--text-3);line-height:1.6;border-top:1px solid var(--line);padding-top:14px}
 .scroll{overflow-x:auto}
 </style>
@@ -113,7 +123,9 @@ tr.total td{font-weight:500;border-top:1px solid var(--text-3)}
 </nav>
 <div class="filters">
   <div class="fgroup"><span class="flabel">Período</span><div id="fPeriod" class="fgroup"></div></div>
+  <div class="fresh" id="fresh"></div>
 </div>
+<div class="nodata" id="noData"></div>
 
 <!-- RESUMEN -->
 <section class="tab on" id="t-resumen">
@@ -256,15 +268,27 @@ function diagnose(a){
 
 // ---------- estado ----------
 const ALL_START=DATA[0].f, ALL_END=DATA[DATA.length-1].f;
-const periods=[{id:"all",l:"Todo"}];
-{ const seen=new Set(); for(const d of DATA){const k=d.f.slice(0,7); if(!seen.has(k)){seen.add(k); const m=+k.slice(5,7)-1; periods.push({id:k,l:MESES_L[m]});}} }
+// hoy en Buenos Aires
+const TODAY=(()=>{try{return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Argentina/Buenos_Aires",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}catch(e){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}})();
+const CUR_MONTH=TODAY.slice(0,7);
+const periods=[{id:"mes",l:"Este mes"},{id:"all",l:"Todo"}];
+{ const seen=new Set(); for(const d of DATA){const k=d.f.slice(0,7); if(k!==CUR_MONTH&&!seen.has(k)){seen.add(k); const m=+k.slice(5,7)-1; periods.push({id:k,l:MESES_L[m]});}} }
 periods.push({id:"l28",l:"Últimas 4 semanas"});
-const state={period:"all",store:"Total",metric:"traf",gran:"week",tab:"resumen"};
+const HAS_CUR=DATA.some(d=>d.f.startsWith(CUR_MONTH));
+const state={period:HAS_CUR?"mes":"all",store:"Total",metric:"traf",gran:"week",tab:"resumen"};
 function periodDays(){
   if(state.period==="all") return DATA;
   if(state.period==="l28") return DATA.slice(-28);
+  if(state.period==="mes") return DATA.filter(d=>d.f.startsWith(CUR_MONTH));
   return DATA.filter(d=>d.f.startsWith(state.period));
 }
+// frescura del contador
+const daysBetween=(a,b)=>Math.round((dParse(b)-dParse(a))/86400000);
+const fmtF=s=>{const [y,m,d]=s.split("-");return d+"/"+m+"/"+y;};
+function freshCol(n){return n<=3?"var(--up)":n<=7?"#d9a400":"var(--down)";}
+function haceTxt(n){return n<=0?"hoy":n===1?"hace 1 día":"hace "+n+" días";}
+const LAST_CNT={}; for(const s of STORES){let l=null; for(const d of DATA){if(valid(d.s[s][2])) l=d.f;} LAST_CNT[s]=l;}
+const LAST_ALL=Object.values(LAST_CNT).filter(Boolean).sort().pop()||ALL_END;
 
 function chips(container,opts,key,onchange){
   const c=$(container); c.innerHTML="";
@@ -281,13 +305,14 @@ function renderResumen(){
    <div class="kpi"><div class="k">Tickets</div><div class="v">${fmtN(a.K26)}</div><div class="c">${fmtD(a.dK)} vs. 2025 · ${fmtN(a.K25)}</div></div>
    <div class="kpi"><div class="k">Conversión</div><div class="v">${fmtP(a.c26)}</div><div class="c">${fmtD(a.dC)} vs. 2025 · ${fmtP(a.c25)}</div></div>
    <div class="kpi"><div class="k">Período</div><div class="v" style="font-size:22px;margin-top:14px">${dShort(d0)} – ${dShort(d1)}</div><div class="c">${days.length} días · 7 locales con contador</div></div>`;
-  let h=`<thead><tr><th>Local</th><th>Tráfico 2026</th><th>vs. 2025</th><th>Tickets 2026</th><th>vs. 2025</th><th>Conversión 2026</th><th>2025</th><th>vs. 2025</th><th>Diagnóstico</th></tr></thead><tbody>`;
+  let h=`<thead><tr><th>Local</th><th>Tráfico 2026</th><th>vs. 2025</th><th>Tickets 2026</th><th>vs. 2025</th><th>Conversión 2026</th><th>2025</th><th>vs. 2025</th><th>Contador al</th><th>Diagnóstico</th></tr></thead><tbody>`;
   const rows=STORES.map(s=>({s,a:agg(days,[s])})).sort((x,y)=>(x.a.dT||0)-(y.a.dT||0));
   for(const {s,a:b} of rows){const dg=diagnose(b);
     h+=`<tr><td>${s}${SALIDAS[s]?' <span style="color:var(--text-3);font-size:11px">(salidas)</span>':''}${b.miss?` <span title="Días con ventas pero sin dato de contador" style="color:var(--text-3);font-size:11px">· ${b.miss} días sin contador</span>`:''}</td>
     <td>${fmtN(b.T26)}</td><td>${fmtD(b.dT)}</td><td>${fmtN(b.K26)}</td><td>${fmtD(b.dK)}</td><td>${fmtP(b.c26)}</td><td style="color:var(--text-2)">${fmtP(b.c25)}</td><td>${fmtD(b.dC)}</td>
+    <td>${LAST_CNT[s]?`<span class="cnt" title="Último día con dato de contador · ${haceTxt(daysBetween(LAST_CNT[s],TODAY))}"><span class="dot" style="background:${freshCol(daysBetween(LAST_CNT[s],TODAY))}"></span>${fmtF(LAST_CNT[s])}</span>`:"–"}</td>
     <td><span class="diag"><span class="dot" style="background:${dg.col}"></span>${dg.t}</span></td></tr>`;}
-  h+=`<tr class="total"><td>Total locales</td><td>${fmtN(a.T26)}</td><td>${fmtD(a.dT)}</td><td>${fmtN(a.K26)}</td><td>${fmtD(a.dK)}</td><td>${fmtP(a.c26)}</td><td style="color:var(--text-2)">${fmtP(a.c25)}</td><td>${fmtD(a.dC)}</td><td></td></tr></tbody>`;
+  h+=`<tr class="total"><td>Total locales</td><td>${fmtN(a.T26)}</td><td>${fmtD(a.dT)}</td><td>${fmtN(a.K26)}</td><td>${fmtD(a.dK)}</td><td>${fmtP(a.c26)}</td><td style="color:var(--text-2)">${fmtP(a.c25)}</td><td>${fmtD(a.dC)}</td><td></td><td></td></tr></tbody>`;
   $("semaforo").innerHTML=h;
   renderAlerts(days);
 }
@@ -538,6 +563,13 @@ function renderPauta(){
 
 // ---------- render ----------
 function render(){
+  const days=periodDays();
+  document.body.classList.toggle("empty-period",!days.length);
+  if(!days.length){
+    const m=MESES_L[+CUR_MONTH.slice(5,7)-1];
+    $("noData").innerHTML=`<b>${m} todavía no tiene datos de tráfico.</b> El Excel del contador de locales llega hasta el ${fmtF(LAST_ALL)}. Cuando se cargue el mes en curso, esta vista se completa sola y pasa a ser la vista por defecto. Mientras tanto, elegí otro período.`;
+    return;
+  }
   renderResumen(); renderScatter(); renderDecomp(); renderLine(); renderWeekHeat(); renderDow(); renderPauta();
 }
 chips("fPeriod",periods,"period",render);
@@ -555,6 +587,7 @@ function setTheme(t){document.documentElement.dataset.theme=t;themeBtn.textConte
 themeBtn.onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
 let saved="light";try{saved=localStorage.getItem("ayres-theme")||"light";}catch(e){}
 $("updated").textContent="Datos al "+dShort(ALL_END)+" · actualizado "+UPDATED;
+{ const n=daysBetween(LAST_ALL,TODAY); $("fresh").innerHTML=`<span class="dot" style="background:${freshCol(n)}"></span>Tráfico de locales actualizado al <b>${fmtF(LAST_ALL)}</b> · ${haceTxt(n)}`; }
 $("foot").innerHTML=`Tráfico: contador de cada local (Recoleta y Cabildo cuentan salidas; el resto, entradas). Tickets: ERP, comprobantes A, B y X con importe, sin notas de crédito ni cambios. Conversión = tickets ÷ tráfico, solo en días con contador. Cada día de 2026 se compara con el mismo día de la semana de 2025 (364 días antes). Las variaciones de tráfico comparan solo días con contador en los dos años.`;
 setTheme(saved);
 </script>
